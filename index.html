@@ -1793,12 +1793,21 @@
         const fin = computeFinanceTotals();
         const lines = [];
 
+        const startKmStr = String(s.startKm || "").trim();
+        const endKmStr = String(s.endKm || "").trim();
+        let odometerNote = "";
+        if (startKmStr && endKmStr) {
+          odometerNote = ` (${startKmStr} - ${endKmStr})`;
+        } else if (startKmStr || endKmStr) {
+          odometerNote = ` (${startKmStr || endKmStr})`;
+        }
+
         lines.push("📝 ОТЧЁТ (РМН)");
         lines.push(`🗓 Дата: ${s.date && s.date.trim() ? s.date.trim() : "—"}`);
         lines.push(`🧑‍💼 Менеджер: ${s.manager && s.manager.trim() ? s.manager.trim() : "—"}`);
         lines.push(`🧑‍🔧 Монтажники: ${s.installers && s.installers.trim() ? s.installers.trim() : "—"}`);
         lines.push(`🚌 Номер авто: ${s.carNumber && s.carNumber.trim() ? s.carNumber.trim() : "—"}`);
-        lines.push(`🚗 Пробег за день: ${formatMoney(mileage)} км`);
+        lines.push(`🚗 Пробег за день: ${formatMoney(mileage)} км${odometerNote}`);
 
         const fuels = getAllFuelsList();
         if (fuels.length > 0) {
@@ -1841,12 +1850,16 @@
             const fromAcc = parseNum(job.fromAcc);
             const srv = parseNum(job.services);
             const toAcc = parseNum(job.toAcc);
+            const jobTotal = fromAcc + srv + toAcc;
             const payParts = [];
             if (fromAcc > 0) payParts.push(`со счёта ${formatMoney(fromAcc)} ₽`);
             if (srv > 0) payParts.push(`услуги ${formatMoney(srv)} ₽`);
             if (toAcc > 0) payParts.push(`на счёт ${formatMoney(toAcc)} ₽`);
             if (payParts.length > 0) {
               lines.push(`   • Оплата: ${payParts.join(", ")}`);
+            }
+            if (jobTotal > 0) {
+              lines.push(`   • Общая сумма по заявке: ${formatMoney(jobTotal)} ₽`);
             }
 
             if (job.time && job.time.trim()) {

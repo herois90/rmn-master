@@ -343,11 +343,11 @@
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-blue-500 focus:outline-none text-sm font-medium text-slate-800"
             ></select>
 
-            <div class="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2">
+            <div class="flex items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 id="btnQtyMinus"
-                class="w-11 h-11 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-95 text-slate-800 font-bold text-lg flex items-center justify-center shrink-0 transition"
+                class="w-10 sm:w-11 h-11 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-95 text-slate-800 font-bold text-lg flex items-center justify-center shrink-0 transition"
                 aria-label="Уменьшить количество"
               >
                 −
@@ -358,25 +358,24 @@
                 min="1"
                 id="serviceQty"
                 value="1"
-                class="w-full min-w-0 h-11 px-2 rounded-xl border border-blue-400 bg-white focus:border-blue-600 focus:outline-none text-center text-sm font-bold text-slate-900"
+                class="w-16 sm:w-20 h-11 px-2 rounded-xl border border-blue-400 bg-white focus:border-blue-600 focus:outline-none text-center text-sm font-bold text-slate-900 shrink-0"
               />
               <button
                 type="button"
                 id="btnQtyPlus"
-                class="w-11 h-11 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-95 text-slate-800 font-bold text-lg flex items-center justify-center shrink-0 transition"
+                class="w-10 sm:w-11 h-11 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-95 text-slate-800 font-bold text-lg flex items-center justify-center shrink-0 transition"
                 aria-label="Увеличить количество"
               >
                 +
               </button>
+              <button
+                type="button"
+                id="btnConfirmService"
+                class="flex-1 min-w-0 h-11 px-3 sm:px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm shadow-xs transition flex items-center justify-center gap-1 whitespace-nowrap"
+              >
+                <span>✓ Подтвердить</span>
+              </button>
             </div>
-
-            <button
-              type="button"
-              id="btnConfirmService"
-              class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-sm shadow-xs transition flex items-center justify-center gap-1.5"
-            >
-              <span>✓ Подтвердить</span>
-            </button>
           </div>
 
           <div class="bg-slate-50/90 border border-slate-200/90 rounded-2xl p-3.5 space-y-2">
@@ -409,11 +408,11 @@
               </span>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
               <button
                 type="button"
                 id="btnPayCash"
-                class="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-[0.99] text-emerald-800 border border-emerald-200 text-xs font-bold transition flex items-center justify-center gap-1.5"
+                class="py-2.5 px-2 sm:px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-[0.99] text-emerald-800 border border-emerald-200 text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 whitespace-nowrap"
               >
                 <span>💵 Наличными</span>
               </button>
@@ -423,18 +422,17 @@
                 min="0"
                 step="any"
                 id="jobCashReceived"
-                placeholder="Взято ₽ (напр. 400)"
-                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-emerald-500 focus:outline-none text-xs sm:text-sm font-semibold text-slate-900"
+                placeholder="Взято ₽"
+                class="w-full min-w-0 px-2.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-emerald-500 focus:outline-none text-xs sm:text-sm font-semibold text-center text-slate-900"
               />
+              <button
+                type="button"
+                id="btnPayFromAccount"
+                class="py-2.5 px-2 sm:px-3 rounded-xl bg-blue-50 hover:bg-blue-100 active:scale-[0.99] text-blue-800 border border-blue-200 text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 truncate"
+              >
+                <span>💳 Со счёта (0 ₽)</span>
+              </button>
             </div>
-
-            <button
-              type="button"
-              id="btnPayFromAccount"
-              class="w-full py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 active:scale-[0.99] text-blue-800 border border-blue-200 text-xs font-bold transition flex items-center justify-center gap-1.5"
-            >
-              <span>💳 Со счёта (0 ₽)</span>
-            </button>
 
             <input type="hidden" id="jobFromAcc" value="" />
             <input type="hidden" id="jobServices" value="" />
@@ -488,6 +486,15 @@
               class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-semibold transition shrink-0"
             >
               🕒 Сейчас
+            </button>
+            <button
+              type="button"
+              id="btnCancelEditInline"
+              aria-label="Отменить редактирование"
+              title="Отменить редактирование"
+              class="hidden ml-auto w-12 h-[42px] rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-base shadow-sm transition flex items-center justify-center shrink-0"
+            >
+              ✕
             </button>
             <button
               type="submit"
@@ -860,6 +867,7 @@
         jobForm: document.getElementById("jobForm"),
         jobFormTitle: document.getElementById("jobFormTitle"),
         btnCancelEdit: document.getElementById("btnCancelEdit"),
+        btnCancelEditInline: document.getElementById("btnCancelEditInline"),
         btnSaveJob: document.getElementById("btnSaveJob"),
         jobAddress: document.getElementById("jobAddress"),
         recentAddressesList: document.getElementById("recentAddressesList"),
@@ -2528,8 +2536,10 @@
           els.btnSaveJob.textContent = "✓";
           els.btnSaveJob.title = "Добавить заявку в список";
           els.btnSaveJob.setAttribute("aria-label", "Добавить заявку в список");
+          els.btnSaveJob.classList.add("ml-auto");
         }
         if (els.btnCancelEdit) els.btnCancelEdit.classList.add("hidden");
+        if (els.btnCancelEditInline) els.btnCancelEditInline.classList.add("hidden");
       }
 
       function startEditJob(jobId) {
@@ -2562,8 +2572,10 @@
           els.btnSaveJob.textContent = "✓";
           els.btnSaveJob.title = "Сохранить изменения";
           els.btnSaveJob.setAttribute("aria-label", "Сохранить изменения");
+          els.btnSaveJob.classList.remove("ml-auto");
         }
         if (els.btnCancelEdit) els.btnCancelEdit.classList.remove("hidden");
+        if (els.btnCancelEditInline) els.btnCancelEditInline.classList.remove("hidden");
 
         switchTab("jobs");
         if (els.jobAddress) els.jobAddress.focus();
@@ -2583,7 +2595,7 @@
 
       function renderJobsList() {
         if (!els.jobsListContainer) return;
-        if (!els.jobsListContainer.innerHTML) {
+        if (!state.jobs.length) {
           els.jobsListContainer.innerHTML = `
             <div class="bg-white rounded-2xl p-6 border border-dashed border-slate-300 text-center space-y-1">
               <p class="text-sm font-semibold text-slate-600">Заявок пока нет</p>
@@ -3032,6 +3044,13 @@
 
         if (els.btnCancelEdit) {
           els.btnCancelEdit.addEventListener("click", () => {
+            resetJobForm();
+            showToast("Редактирование отменено", "info");
+          });
+        }
+
+        if (els.btnCancelEditInline) {
+          els.btnCancelEditInline.addEventListener("click", () => {
             resetJobForm();
             showToast("Редактирование отменено", "info");
           });

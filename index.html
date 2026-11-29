@@ -325,7 +325,7 @@
                 type="button"
                 id="btnQtyMinus"
                 class="w-10 sm:w-11 h-11 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-95 text-slate-800 font-bold text-lg flex items-center justify-center shrink-0 transition"
-          <div class="extra-fuel-type w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-blue-500 focus:outline-none text-xs sm:text-sm"
+                aria-label="Уменьшить количество"
               >
                 −
               </button>
@@ -673,18 +673,15 @@
           </div>
 
           <form id="addPresetForm" class="space-y-2.5 pt-1">
-            <input
-              type="text"
-              id="newPresetLabel"
-              placeholder="Название кнопки, например: Вызов + IPTV (360 ₽)"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-xs sm:text-sm"
-            />
-            <textarea
-              id="newPresetItems"
-              rows="2"
-              placeholder="Позиции (каждая с новой строки):&#10;180 ₽ — Вызов&#10;180 ₽ — Настройка iptv"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-xs leading-relaxed"
-            ></textarea>
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/90 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-700">Собрать из услуг и расходников</span>
+                <span id="newPresetTotalBadge" class="text-xs font-extrabold text-emerald-700">Итого: 0 ₽</span>
+              </div>
+
+              <div id="newPresetQuickServicesBar" class="flex flex-wrap gap-2"></div>
+            </div>
+
             <div class="flex gap-2">
               <input
                 type="text"
@@ -751,19 +748,19 @@
       const DEFAULT_JOB_PRESETS = [
         {
           id: "preset_call_iptv",
-          label: "Вызов + IPTV (360 ₽)",
+          label: "Вызов + Настройка iptv (360 ₽)",
           items: ["180 ₽ — Вызов", "180 ₽ — Настройка iptv"],
           comment: "Вызов и настройка IPTV"
         },
         {
           id: "preset_call_bp",
-          label: "Вызов + БП 12v (430 ₽)",
+          label: "Вызов + Компенсация БП 12v (430 ₽)",
           items: ["180 ₽ — Вызов", "250 ₽ — Компенсация БП 12v"],
           comment: "Замена БП 12v"
         },
         {
           id: "preset_fttx_30",
-          label: "ФТТХ сталь × 30 (240 ₽)",
+          label: "фттх сталь ×30 (240 ₽)",
           items: ["240 ₽ — фттх сталь × 30"],
           comment: "Прокладка кабеля"
         }
@@ -806,6 +803,7 @@
       let toastTimeout = null;
       let editingServiceId = null;
       let editingPresetId = null;
+      let presetBuilderServiceId = null;
       let expandedArchiveId = null;
       let newDayHoldTimer = null;
       let newDayRafId = null;
@@ -852,7 +850,6 @@
         jobPresetsBar: document.getElementById("jobPresetsBar"),
         quickServicesBar: document.getElementById("quickServicesBar"),
         serviceCalcFormula: document.getElementById("serviceCalcFormula"),
-        quickServicesBar: document.getElementById("quickServicesBar"),
         btnQtyMinus: document.getElementById("btnQtyMinus"),
         serviceQty: document.getElementById("serviceQty"),
         btnQtyPlus: document.getElementById("btnQtyPlus"),
@@ -895,13 +892,49 @@
         servicesListView: document.getElementById("servicesListView"),
         btnResetDefaultServices: document.getElementById("btnResetDefaultServices"),
         addPresetForm: document.getElementById("addPresetForm"),
-        newPresetLabel: document.getElementById("newPresetLabel"),
-        newPresetItems: document.getElementById("newPresetItems"),
+        newPresetQuickServicesBar: document.getElementById("newPresetQuickServicesBar"),
+        newPresetTotalBadge: document.getElementById("newPresetTotalBadge"),
         newPresetComment: document.getElementById("newPresetComment"),
         presetsListView: document.getElementById("presetsListView"),
         btnResetDefaultPresets: document.getElementById("btnResetDefaultPresets"),
         footerTotalMoney: document.getElementById("footerTotalMoney")
       };
+
+      function parseNum(val) {
+        if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+        const cleaned = String(val || "").replace(/\s+/g, "").replace(",", ".");
+        const num = parseFloat(cleaned);
+        return Number.isFinite(num) ? num : 0;
+      }
+
+      function formatMoney(num) {
+        const rounded = Math.round((parseNum(num) + Number.EPSILON) * 100) / 100;
+        return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(".", ",");
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function getTodayFormatted() {
+        const now = new Date();
+        const dd = String(now.getDate()).padStart(2, "0");
+        const mm = String(now.getMonth() + 1).padStart(2, "0");
+        const yyyy = now.getFullYear();
+        return `${dd}.${mm}.${yyyy}`;
+      }
+
+      function getNowTimeFormatted() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        return `${hh}:${mm}`;
+      }
 
       function renderHeaderTodayBadge() {
         if (!els.headerTodayBadge) return;
@@ -932,62 +965,319 @@
         }, 3400);
       }
 
-      function getRecentAddresses() {
-        const fromJobs = Array.isArray(state.jobs)
-          ? state.jobs.map((j) => (j && j.address ? String(j.address).trim() : "")).filter(Boolean)
-          : [];
-        let saved = [];
-        try {
-          const raw = localStorage.getItem(ADDRESS_HISTORY_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) {
-              saved = parsed.map((a) => String(a || "").trim()).filter(Boolean);
+      function getServicesList() {
+        if (!Array.isArray(state.services) || state.services.length === 0) {
+          state.services = DEFAULT_SERVICES.map((s) => ({ ...s }));
+        }
+        return state.services;
+      }
+
+      function getPresetsList() {
+        if (!Array.isArray(state.presets)) {
+          state.presets = DEFAULT_JOB_PRESETS.map((p) => ({ ...p, items: [...p.items] }));
+        }
+        return state.presets;
+      }
+
+      function parseServiceLineItem(line) {
+        const clean = String(line || "").trim();
+        if (!clean) return null;
+
+        const matchWithPrice = clean.match(/^[-+]?\d+(?:[.,]\d+)?\s*₽\s*[—–-]\s*(.+)$/);
+        const rawLabel = matchWithPrice ? matchWithPrice[1].trim() : clean;
+
+        const qtyMatch = rawLabel.match(/^(.*?)\s*[×x*]\s*(\d+(?:[.,]\d+)?)\s*$/i);
+        if (qtyMatch) {
+          const name = qtyMatch[1].trim();
+          const qty = parseNum(qtyMatch[2]) || 1;
+          const srv = getServicesList().find((s) => String(s.name || "").trim().toLowerCase() === name.toLowerCase());
+          const unitPrice = srv ? parseNum(srv.price) : 0;
+          const totalPrice = Math.round((unitPrice * qty + Number.EPSILON) * 100) / 100;
+          return { name, qty, totalPrice };
+        }
+
+        const srv = getServicesList().find((s) => String(s.name || "").trim().toLowerCase() === rawLabel.toLowerCase());
+        return {
+          name: rawLabel,
+          qty: 1,
+          totalPrice: srv ? parseNum(srv.price) : 0
+        };
+      }
+
+      function formatSelectedItemDisplayLine(name, qty) {
+        const cleanName = String(name || "").trim();
+        const numQty = Math.max(1, parseNum(qty) || 1);
+        if (!cleanName) return "";
+        return numQty > 1 ? `${cleanName} × ${formatMoney(numQty)}` : cleanName;
+      }
+
+      function normalizeSelectedItemsBoxText(rawText) {
+        return String(rawText || "")
+          .split(/\r?\n/)
+          .map((line) => {
+            const parsed = parseServiceLineItem(line);
+            if (!parsed || !parsed.name) return "";
+            return formatSelectedItemDisplayLine(parsed.name, parsed.qty);
+          })
+          .filter(Boolean)
+          .join("\n");
+      }
+
+      function syncPresetsWithServices() {
+        const services = getServicesList();
+        const priceByName = new Map(
+          services.map((s) => [String(s.name || "").trim().toLowerCase(), parseNum(s.price)])
+        );
+
+        let changed = false;
+        const presets = getPresetsList();
+        presets.forEach((preset) => {
+          if (!preset || !Array.isArray(preset.items)) return;
+
+          let totalPresetSum = 0;
+          let matchedAnyService = false;
+
+          const updatedItems = preset.items.map((line) => {
+            const parsed = parseServiceLineItem(line);
+            if (!parsed) {
+              const fallbackMatch = String(line || "").match(/^\s*([-+]?\d+(?:[.,]\d+)?)\s*₽/);
+              if (fallbackMatch) totalPresetSum += parseNum(fallbackMatch[1]);
+              return line;
+            }
+            const unitPrice = priceByName.get(parsed.name.toLowerCase());
+            if (typeof unitPrice === "number" && Number.isFinite(unitPrice)) {
+              matchedAnyService = true;
+              const lineSum = Math.round((unitPrice * parsed.qty + Number.EPSILON) * 100) / 100;
+              totalPresetSum += lineSum;
+              const qtySuffix = parsed.qty !== 1 ? ` × ${formatMoney(parsed.qty)}` : "";
+              const nextLine = `${formatMoney(lineSum)} ₽ — ${parsed.name}${qtySuffix}`;
+              if (nextLine !== line) changed = true;
+              return nextLine;
+            }
+            const fallbackMatch = String(line || "").match(/^\s*([-+]?\d+(?:[.,]\d+)?)\s*₽/);
+            if (fallbackMatch) totalPresetSum += parseNum(fallbackMatch[1]);
+            return line;
+          });
+
+          if (matchedAnyService) {
+            preset.items = updatedItems;
+            const roundedTotal = Math.round((totalPresetSum + Number.EPSILON) * 100) / 100;
+            const nextLabel = String(preset.label || "").replace(
+              /\(\s*[-+]?\d+(?:[.,]\d+)?\s*₽\s*\)/,
+              `(${formatMoney(roundedTotal)} ₽)`
+            );
+            if (nextLabel !== preset.label) {
+              preset.label = nextLabel;
+              changed = true;
             }
           }
-        } catch (err) {
-          saved = [];
-        }
-        const merged = [];
-        const seen = new Set();
-        [...fromJobs.reverse(), ...saved].forEach((addr) => {
-          const key = addr.toLowerCase();
-          if (!seen.has(key)) {
-            seen.add(key);
-            merged.push(addr);
+        });
+
+        return changed;
+      }
+
+      function parseSelectedItemsSum() {
+        const raw = els.jobSelectedItemsBox ? els.jobSelectedItemsBox.value : "";
+        const lines = String(raw || "").split(/\r?\n/);
+        let sum = 0;
+
+        lines.forEach((line) => {
+          const trimmed = line.trim();
+          if (!trimmed) return;
+          const parsedService = parseServiceLineItem(trimmed);
+          if (parsedService && parsedService.totalPrice > 0) {
+            sum += parsedService.totalPrice;
+            return;
+          }
+          const leadingMatch = trimmed.match(/^\s*([-+]?\d+(?:[.,]\d+)?)\s*₽/);
+          if (leadingMatch) {
+            sum += parseNum(leadingMatch[1]);
+            return;
+          }
+          const trailingMatch = trimmed.match(/([-+]?\d+(?:[.,]\d+)?)\s*₽\s*$/);
+          if (trailingMatch) {
+            sum += parseNum(trailingMatch[1]);
           }
         });
-        return merged.slice(0, 30);
+
+        return Math.round((sum + Number.EPSILON) * 100) / 100;
       }
 
-      function rememberAddress(address) {
-        const clean = String(address || "").trim();
-        if (els.headerTodayBadge) return;
-        const now = new Date();
-        const dd = String(now.getDate()).padStart(2, "0");
-        const mm = String(now.getMonth() + 1).padStart(2, "0");
-        const yyyy = now.getFullYear();
-        const weekdays = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
-        const dayShort = weekdays[now.getDay()] || "";
-        els.headerTodayBadge.innerHTML = `<span class="block text-slate-900">${dd}.${mm}.${yyyy}</span><span class="block text-[10px] font-semibold text-slate-500 uppercase">${dayShort}</span>`;
+      function getSelectedServiceQuantitiesMap() {
+        const qtyByName = new Map();
+        const raw = els.jobSelectedItemsBox ? els.jobSelectedItemsBox.value : "";
+        const lines = String(raw || "").split(/\r?\n/);
+
+        lines.forEach((line) => {
+          const parsed = parseServiceLineItem(line);
+          if (!parsed || !parsed.name) return;
+          const key = parsed.name.trim().toLowerCase();
+          const current = qtyByName.get(key) || 0;
+          const addQty = Math.max(0, parseNum(parsed.qty) || 1);
+          qtyByName.set(key, Math.round((current + addQty + Number.EPSILON) * 100) / 100);
+        });
+
+        return qtyByName;
       }
 
-      function showToast(message, type) {
-        if (!els.toastBanner || !els.toastText) return;
-        const tone = type || "info";
-        els.toastText.textContent = message;
-        const palette = {
-          success: "bg-emerald-50 text-emerald-900 border-emerald-200",
-          warn: "bg-amber-50 text-amber-900 border-amber-200",
-          info: "bg-blue-50 text-blue-900 border-blue-200"
-        };
-        els.toastBanner.className = `mx-4 mt-3 px-4 py-2.5 rounded-2xl text-xs font-medium flex items-center justify-between gap-2 shadow-sm border ${palette[tone] || palette.info}`;
-        els.toastBanner.classList.remove("hidden");
+      function resizeTextareaToContent(box, minHeight) {
+        if (!box) return;
+        box.style.height = "auto";
+        box.style.height = `${Math.max(minHeight, box.scrollHeight)}px`;
+      }
 
-        if (toastTimeout) clearTimeout(toastTimeout);
-        toastTimeout = setTimeout(() => {
-          els.toastBanner.classList.add("hidden");
-        }, 3400);
+      function resizeSelectedItemsBox() {
+        resizeTextareaToContent(els.jobSelectedItemsBox, 76);
+      }
+
+      function resizeJobAddressBox() {
+        resizeTextareaToContent(els.jobAddress, 60);
+      }
+
+      function resizeJobDescBox() {
+        resizeTextareaToContent(els.jobDesc, 112);
+      }
+
+      function resizeMlWarehouseBox() {
+        resizeTextareaToContent(els.mlWarehouseBox, 76);
+      }
+
+      function resizePresetItemsBox() {
+        resizeTextareaToContent(els.newPresetItemsBox, 56);
+      }
+
+      let draftPresetEntries = [];
+
+      function getNewPresetSelectedEntries() {
+        const services = getServicesList();
+        const byId = new Map(draftPresetEntries.map((e) => [e.serviceId, e]));
+        const entries = [];
+        services.forEach((srv) => {
+          const found = byId.get(srv.id);
+          const qty = found ? Math.max(0, parseNum(found.qty) || 0) : 0;
+          if (qty > 0) {
+            entries.push({ serviceId: srv.id, name: srv.name, unitPrice: parseNum(srv.price), qty });
+          }
+        });
+        return entries;
+      }
+
+      function buildPresetItemsFromSelection(entries) {
+        const items = [];
+        let total = 0;
+        (entries || []).forEach((entry) => {
+          if (!entry || !entry.name || entry.qty <= 0) return;
+          const lineSum = Math.round((entry.unitPrice * entry.qty + Number.EPSILON) * 100) / 100;
+          total = Math.round((total + lineSum + Number.EPSILON) * 100) / 100;
+          const qtyPart = entry.qty > 1 ? ` × ${formatMoney(entry.qty)}` : "";
+          items.push(`${formatMoney(lineSum)} ₽ — ${entry.name}${qtyPart}`);
+        });
+        return { items, total };
+      }
+
+      function writePresetEntriesToBox(entries) {
+        draftPresetEntries = (entries || [])
+          .filter((entry) => entry && entry.serviceId && entry.qty > 0)
+          .map((entry) => ({ serviceId: entry.serviceId, qty: entry.qty }));
+      }
+
+      function adjustPresetServiceQty(serviceId, delta) {
+        const srv = getServicesList().find((s) => s.id === serviceId);
+        if (!srv) return;
+        const entries = getNewPresetSelectedEntries();
+        const existing = entries.find((e) => e.serviceId === serviceId);
+        if (existing) {
+          existing.qty = Math.round((existing.qty + delta + Number.EPSILON) * 100) / 100;
+          if (existing.qty <= 0) {
+            const filtered = entries.filter((e) => e.serviceId !== serviceId);
+            writePresetEntriesToBox(filtered);
+          } else {
+            writePresetEntriesToBox(entries);
+          }
+        } else if (delta > 0) {
+          entries.push({ serviceId: srv.id, name: srv.name, unitPrice: parseNum(srv.price), qty: delta });
+          writePresetEntriesToBox(entries);
+        }
+        renderPresetBuilderPicker();
+      }
+
+      function removePresetServiceEntry(serviceId) {
+        const entries = getNewPresetSelectedEntries().filter((e) => e.serviceId !== serviceId);
+        writePresetEntriesToBox(entries);
+        renderPresetBuilderPicker();
+      }
+
+      function renderPresetBuilderPicker() {
+        const services = getServicesList();
+        if (!services.some((s) => s.id === presetBuilderServiceId)) {
+          presetBuilderServiceId = state.selectedServiceId || services[0].id;
+        }
+
+        const picked = getNewPresetSelectedEntries();
+        const pickedMap = new Map(picked.map((entry) => [entry.serviceId, entry]));
+        const built = buildPresetItemsFromSelection(picked);
+
+        if (els.newPresetTotalBadge) {
+          els.newPresetTotalBadge.textContent = `Итого: ${formatMoney(built.total)} ₽`;
+        }
+
+        if (!els.newPresetQuickServicesBar) return;
+
+        els.newPresetQuickServicesBar.innerHTML = services
+          .map((srv) => {
+            const entry = pickedMap.get(srv.id);
+            const qty = entry ? entry.qty : 0;
+            const isPicked = qty > 0;
+            const isActive = srv.id === presetBuilderServiceId;
+
+            let cls = "bg-white hover:bg-blue-50 text-slate-800 border-slate-200";
+            if (isPicked) {
+              cls = isActive
+                ? "bg-emerald-600 text-white border-emerald-700 shadow-xs ring-2 ring-blue-500/40"
+                : "bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-emerald-300";
+            } else if (isActive) {
+              cls = "bg-blue-600 text-white border-blue-600 shadow-xs";
+            }
+
+            const controlsHtml = isPicked
+              ? `
+                <span class="inline-flex items-center gap-1 ml-1.5">
+                  <button
+                    type="button"
+                    data-preset-dec-id="${escapeHtml(srv.id)}"
+                    title="Уменьшить количество"
+                    class="preset-dec-btn w-5 h-5 rounded-md ${isActive ? "bg-white/20 hover:bg-white/30 text-white" : "bg-white hover:bg-slate-100 text-slate-800 border border-slate-300"} text-xs font-extrabold leading-none flex items-center justify-center"
+                  >−</button>
+                  <span class="px-1 text-[11px] font-extrabold tabular-nums">×${formatMoney(qty)}</span>
+                  <button
+                    type="button"
+                    data-preset-inc-id="${escapeHtml(srv.id)}"
+                    title="Увеличить количество"
+                    class="preset-inc-btn w-5 h-5 rounded-md ${isActive ? "bg-white/20 hover:bg-white/30 text-white" : "bg-white hover:bg-slate-100 text-slate-800 border border-slate-300"} text-xs font-extrabold leading-none flex items-center justify-center"
+                  >+</button>
+                  <button
+                    type="button"
+                    data-preset-rm-id="${escapeHtml(srv.id)}"
+                    title="Убрать из шаблона"
+                    class="preset-rm-btn w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold leading-none flex items-center justify-center"
+                  >✕</button>
+                </span>
+              `
+              : "";
+
+            return `
+              <div class="inline-flex items-center rounded-xl border transition ${cls} ${isPicked ? "pr-1.5" : ""}">
+                <button
+                  type="button"
+                  data-preset-srv-id="${escapeHtml(srv.id)}"
+                  class="preset-quick-srv-btn py-2 ${isPicked ? "pl-3 pr-0.5" : "px-3"} text-xs font-semibold active:scale-95 inline-flex items-center"
+                >
+                  <span>+ ${escapeHtml(srv.name)} · ${formatMoney(srv.price)} ₽</span>
+                </button>${controlsHtml}
+              </div>
+            `;
+          })
+          .join("");
       }
 
       function renderOneHandHelpers() {
@@ -1012,8 +1302,8 @@
         if (!preset) return;
 
         if (els.jobSelectedItemsBox) {
-          const existing = (els.jobSelectedItemsBox.value || "").trim();
-          const block = (preset.items || []).join("\n");
+          const existing = normalizeSelectedItemsBoxText(els.jobSelectedItemsBox.value);
+          const block = normalizeSelectedItemsBoxText((preset.items || []).join("\n"));
           if (block) {
             els.jobSelectedItemsBox.value = existing ? `${existing}\n${block}` : block;
             resizeSelectedItemsBox();
@@ -1041,6 +1331,7 @@
         }
 
         updatePaymentCalculationPreview();
+        renderServiceSelector();
         showToast(`Применён шаблон: ${preset.label}`, "success");
       }
 
@@ -1172,233 +1463,6 @@
         }
       }
 
-      function parseNum(val) {
-        if (typeof val === "number") return Number.isFinite(val) ? val : 0;
-        const cleaned = String(val || "").replace(/\s+/g, "").replace(",", ".");
-        const num = parseFloat(cleaned);
-        return Number.isFinite(num) ? num : 0;
-      }
-
-      function formatMoney(num) {
-        const rounded = Math.round((parseNum(num) + Number.EPSILON) * 100) / 100;
-        return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(".", ",");
-      }
-
-      function escapeHtml(str) {
-        return String(str || "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;")
-          .replace(/'/g, "&#39;");
-      }
-
-      function getTodayFormatted() {
-        const now = new Date();
-        const dd = String(now.getDate()).padStart(2, "0");
-        const mm = String(now.getMonth() + 1).padStart(2, "0");
-        const yyyy = now.getFullYear();
-        return `${dd}.${mm}.${yyyy}`;
-      }
-
-      function getNowTimeFormatted() {
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, "0");
-        const mm = String(now.getMinutes()).padStart(2, "0");
-        return `${hh}:${mm}`;
-      }
-
-      function getServicesList() {
-        if (!Array.isArray(state.services) || state.services.length === 0) {
-          state.services = DEFAULT_SERVICES.map((s) => ({ ...s }));
-        }
-        return state.services;
-      }
-
-      function getPresetsList() {
-        if (!Array.isArray(state.presets)) {
-          state.presets = DEFAULT_JOB_PRESETS.map((p) => ({ ...p, items: [...p.items] }));
-        }
-        return state.presets;
-      }
-
-      function parseServiceLineItem(line) {
-        const clean = String(line || "").trim();
-        if (!clean) return null;
-
-        const matchWithPrice = clean.match(/^[-+]?\d+(?:[.,]\d+)?\s*₽\s*[—–-]\s*(.+)$/);
-        const rawLabel = matchWithPrice ? matchWithPrice[1].trim() : clean;
-
-        const qtyMatch = rawLabel.match(/^(.*?)\s*[×x*]\s*(\d+(?:[.,]\d+)?)\s*$/i);
-        if (qtyMatch) {
-          const name = qtyMatch[1].trim();
-          const qty = parseNum(qtyMatch[2]) || 1;
-          const srv = getServicesList().find((s) => String(s.name || "").trim().toLowerCase() === name.toLowerCase());
-          const unitPrice = srv ? parseNum(srv.price) : 0;
-          const totalPrice = Math.round((unitPrice * qty + Number.EPSILON) * 100) / 100;
-          return {
-            name,
-            qty,
-            totalPrice
-          };
-        }
-
-        const srv = getServicesList().find((s) => String(s.name || "").trim().toLowerCase() === rawLabel.toLowerCase());
-        return {
-          name: rawLabel,
-          qty: 1,
-          totalPrice: srv ? parseNum(srv.price) : 0
-        };
-      }
-
-      function formatSelectedItemDisplayLine(name, qty) {
-        const cleanName = String(name || "").trim();
-        const numQty = Math.max(1, parseNum(qty) || 1);
-        if (!cleanName) return "";
-        return numQty > 1 ? `${cleanName} × ${formatMoney(numQty)}` : cleanName;
-      }
-
-      function normalizeSelectedItemsBoxText(rawText) {
-        return String(rawText || "")
-          .split(/\r?\n/)
-          .map((line) => {
-            const parsed = parseServiceLineItem(line);
-            if (!parsed || !parsed.name) return "";
-            return formatSelectedItemDisplayLine(parsed.name, parsed.qty);
-          })
-          .filter(Boolean)
-          .join("\n");
-      }
-
-      function syncPresetsWithServices() {
-        const services = getServicesList();
-        const priceByName = new Map(
-          services.map((s) => [String(s.name || "").trim().toLowerCase(), parseNum(s.price)])
-        );
-
-        let changed = false;
-        const presets = getPresetsList();
-        presets.forEach((preset) => {
-          if (!preset || !Array.isArray(preset.items)) return;
-
-          let totalPresetSum = 0;
-          let matchedAnyService = false;
-
-          const updatedItems = preset.items.map((line) => {
-            const parsed = parseServiceLineItem(line);
-            if (!parsed) {
-              const fallbackMatch = String(line || "").match(/^\s*([-+]?\d+(?:[.,]\d+)?)\s*₽/);
-              if (fallbackMatch) totalPresetSum += parseNum(fallbackMatch[1]);
-              return line;
-            }
-            const unitPrice = priceByName.get(parsed.name.toLowerCase());
-            if (typeof unitPrice === "number" && Number.isFinite(unitPrice)) {
-              matchedAnyService = true;
-              const lineSum = Math.round((unitPrice * parsed.qty + Number.EPSILON) * 100) / 100;
-              totalPresetSum += lineSum;
-              const qtySuffix = parsed.qty !== 1 ? ` × ${formatMoney(parsed.qty)}` : "";
-              const nextLine = `${formatMoney(lineSum)} ₽ — ${parsed.name}${qtySuffix}`;
-              if (nextLine !== line) changed = true;
-              return nextLine;
-            }
-            const fallbackMatch = String(line || "").match(/^\s*([-+]?\d+(?:[.,]\d+)?)\s*₽/);
-            if (fallbackMatch) totalPresetSum += parseNum(fallbackMatch[1]);
-            return line;
-          });
-
-          if (matchedAnyService) {
-            preset.items = updatedItems;
-            const roundedTotal = Math.round((totalPresetSum + Number.EPSILON) * 100) / 100;
-            const nextLabel = String(preset.label || "").replace(
-              /\(\s*[-+]?\d+(?:[.,]\d+)?\s*₽\s*\)/,
-              `(${formatMoney(roundedTotal)} ₽)`
-            );
-            if (nextLabel !== preset.label) {
-              preset.label = nextLabel;
-              changed = true;
-            }
-          }
-        });
-
-        return changed;
-      }
-
-      function parseSelectedItemsSum() {
-        const raw = els.jobSelectedItemsBox ? els.jobSelectedItemsBox.value : "";
-        const lines = String(raw || "").split(/\r?\n/);
-        let sum = 0;
-
-        lines.forEach((line) => {
-          const trimmed = line.trim();
-          if (!trimmed) return;
-          const parsedService = parseServiceLineItem(trimmed);
-          if (parsedService && parsedService.totalPrice > 0) {
-            sum += parsedService.totalPrice;
-            return;
-          }
-          const leadingMatch = trimmed.match(/^\s*([-+]?\d+(?:[.,]\d+)?)\s*₽/);
-          if (leadingMatch) {
-            sum += parseNum(leadingMatch[1]);
-            return;
-          }
-          const trailingMatch = trimmed.match(/([-+]?\d+(?:[.,]\d+)?)\s*₽\s*$/);
-          if (trailingMatch) {
-            sum += parseNum(trailingMatch[1]);
-          }
-        });
-
-        return Math.round((sum + Number.EPSILON) * 100) / 100;
-      }
-
-      function getSelectedServiceQuantitiesMap() {
-        const qtyByName = new Map();
-        const raw = els.jobSelectedItemsBox ? els.jobSelectedItemsBox.value : "";
-        const lines = String(raw || "").split(/\r?\n/);
-
-        lines.forEach((line) => {
-          const parsed = parseServiceLineItem(line);
-          if (!parsed || !parsed.name) return;
-          const key = parsed.name.trim().toLowerCase();
-          const current = qtyByName.get(key) || 0;
-          const addQty = Math.max(0, parseNum(parsed.qty) || 1);
-          qtyByName.set(key, Math.round((current + addQty + Number.EPSILON) * 100) / 100);
-        });
-
-        return qtyByName;
-      }
-
-      function resizeSelectedItemsBox() {
-        const box = els.jobSelectedItemsBox;
-        if (!box) return;
-        box.style.height = "auto";
-        const minHeight = 76;
-        box.style.height = `${Math.max(minHeight, box.scrollHeight)}px`;
-      }
-
-      function resizeJobAddressBox() {
-        const box = els.jobAddress;
-        if (!box) return;
-        box.style.height = "auto";
-        const minHeight = 60;
-        box.style.height = `${Math.max(minHeight, box.scrollHeight)}px`;
-      }
-
-      function resizeJobDescBox() {
-        const box = els.jobDesc;
-        if (!box) return;
-        box.style.height = "auto";
-        const minHeight = 112;
-        box.style.height = `${Math.max(minHeight, box.scrollHeight)}px`;
-      }
-
-      function resizeMlWarehouseBox() {
-        const box = els.mlWarehouseBox;
-        if (!box) return;
-        box.style.height = "auto";
-        const minHeight = 76;
-        box.style.height = `${Math.max(minHeight, box.scrollHeight)}px`;
-      }
-
       function buildMlWarehouseText() {
         const rawMaterials = els.mlWarehouseBox ? els.mlWarehouseBox.value.trim() : "";
         const address = els.jobAddress ? els.jobAddress.value.trim() : "";
@@ -1440,12 +1504,8 @@
         };
 
         const blocks = [];
-        if (address) {
-          blocks.push(address);
-        }
-        if (rawMaterials) {
-          blocks.push(rawMaterials);
-        }
+        if (address) blocks.push(address);
+        if (rawMaterials) blocks.push(rawMaterials);
 
         const financeLines = [];
         if (selectedItemsText) {
@@ -1461,20 +1521,11 @@
           financeLines.push(`${formatMoney(servicesVal)}р (услуги)`);
         }
 
-        if (fromAccNum > 0) {
-          financeLines.push(`${formatMoney(fromAccNum)}р (со счёта)`);
-        }
-        if (toAccVal > 0) {
-          financeLines.push(`${formatMoney(toAccVal)}р (на счёт)`);
-        }
+        if (fromAccNum > 0) financeLines.push(`${formatMoney(fromAccNum)}р (со счёта)`);
+        if (toAccVal > 0) financeLines.push(`${formatMoney(toAccVal)}р (на счёт)`);
 
-        if (financeLines.length > 0) {
-          blocks.push(financeLines.join("\n"));
-        }
-
-        if (totalCash > 0 && fromAccNum === 0) {
-          blocks.push(`${formatMoney(totalCash)}р (наличными)`);
-        }
+        if (financeLines.length > 0) blocks.push(financeLines.join("\n"));
+        if (totalCash > 0 && fromAccNum === 0) blocks.push(`${formatMoney(totalCash)}р (наличными)`);
 
         return blocks.join("\n\n").trim();
       }
@@ -1491,9 +1542,7 @@
         let toAccVal = 0;
         if (cashReceived > 0 && fromAccVal === 0) {
           toAccVal = cashReceived > servicesSum ? Math.round((cashReceived - servicesSum + Number.EPSILON) * 100) / 100 : 0;
-          if (els.jobToAcc) {
-            els.jobToAcc.value = String(toAccVal);
-          }
+          if (els.jobToAcc) els.jobToAcc.value = String(toAccVal);
         } else {
           toAccVal = parseNum(els.jobToAcc ? els.jobToAcc.value : 0);
         }
@@ -1676,6 +1725,7 @@
           renderReportArchive();
         } else if (tabName === "settings") {
           renderServicesSettings();
+          renderPresetBuilderPicker();
           renderPresetsSettings();
         } else if (tabName === "jobs") {
           renderServiceSelector();
@@ -2085,9 +2135,7 @@
       }
 
       function syncBotInputsToState() {
-        if (els.botTokenInput) {
-          state.bot.token = els.botTokenInput.value.trim();
-        }
+        if (els.botTokenInput) state.bot.token = els.botTokenInput.value.trim();
         if (els.botChatIdInput) {
           const rawTarget = els.botChatIdInput.value.trim();
           state.bot.chatId = rawTarget;
@@ -2096,12 +2144,8 @@
             state.bot.lastMessageId = parsed.messageId;
           }
         }
-        if (els.botAutoSendCheckbox) {
-          state.bot.autoSend = Boolean(els.botAutoSendCheckbox.checked);
-        }
-        if (els.botRecreateNotifyCheckbox) {
-          state.bot.recreateWithNotify = Boolean(els.botRecreateNotifyCheckbox.checked);
-        }
+        if (els.botAutoSendCheckbox) state.bot.autoSend = Boolean(els.botAutoSendCheckbox.checked);
+        if (els.botRecreateNotifyCheckbox) state.bot.recreateWithNotify = Boolean(els.botRecreateNotifyCheckbox.checked);
       }
 
       function renderBotStatusHint(customText) {
@@ -2131,10 +2175,7 @@
           const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/deleteMessage`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              chat_id: chatId,
-              message_id: messageId
-            })
+            body: JSON.stringify({ chat_id: chatId, message_id: messageId })
           });
           const data = await res.json();
           return Boolean(res.ok && data && data.ok);
@@ -2191,9 +2232,7 @@
               state.bot.forceNewOnNextSend = false;
               saveState();
               renderBotStatusHint(`Обновлено сообщение #${existingMsgId} в чате ${chatId}.`);
-              if (!silent) {
-                showToast("Отчёт в Telegram обновлён", "success");
-              }
+              if (!silent) showToast("Отчёт в Telegram обновлён", "success");
               return true;
             }
           }
@@ -2217,16 +2256,12 @@
           if (!sendRes.ok || !sendData.ok) {
             const reason = (sendData && sendData.description) || `HTTP ${sendRes.status}`;
             renderBotStatusHint(`Ошибка отправки: ${reason}`);
-            if (!silent) {
-              showToast(`Ошибка Telegram: ${reason}`, "warn");
-            }
+            if (!silent) showToast(`Ошибка Telegram: ${reason}`, "warn");
             return false;
           }
 
           const newMsgId = sendData.result && sendData.result.message_id ? sendData.result.message_id : null;
-          if (newMsgId) {
-            state.bot.lastMessageId = newMsgId;
-          }
+          if (newMsgId) state.bot.lastMessageId = newMsgId;
           state.bot.forceNewOnNextSend = false;
           saveState();
           renderBotStatusHint(
@@ -2244,9 +2279,7 @@
           return true;
         } catch (err) {
           renderBotStatusHint("Нет сети или запрос заблокирован браузером.");
-          if (!silent) {
-            showToast("Не удалось связаться с Telegram API", "warn");
-          }
+          if (!silent) showToast("Не удалось связаться с Telegram API", "warn");
           return false;
         }
       }
@@ -2597,6 +2630,7 @@
         if (els.serviceQty) els.serviceQty.value = "1";
         updateServiceFormula();
         updatePaymentCalculationPreview();
+        renderServiceSelector();
 
         if (els.jobFormTitle) els.jobFormTitle.innerHTML = "<span>➕</span><span>Новая заявка</span>";
         if (els.btnSaveJob) {
@@ -2654,9 +2688,8 @@
 
       function deleteJob(jobId) {
         state.jobs = state.jobs.filter((j) => j.id !== jobId);
-        if (state.editingJobId === jobId) {
-          resetJobForm();
-        }
+        if (state.editingJobId === jobId) resetJobForm();
+        saveState();
         renderJobsUI();
         renderReport();
         triggerAutoBotSyncIfEnabled();
@@ -2772,6 +2805,7 @@
 
         renderServiceSelector();
         renderOneHandHelpers();
+        renderPresetBuilderPicker();
         resizeJobAddressBox();
         resizeSelectedItemsBox();
         resizeJobDescBox();
@@ -3025,14 +3059,6 @@
           });
         }
 
-        if (els.btnQtyPlus) {
-          els.btnQtyPlus.addEventListener("click", () => {
-            state.serviceQty = Math.max(1, (parseInt(state.serviceQty, 10) || 1) + 1);
-            updateServiceFormula();
-            saveState();
-          });
-        }
-
         if (els.serviceQty) {
           els.serviceQty.addEventListener("input", () => {
             state.serviceQty = Math.max(1, parseInt(els.serviceQty.value, 10) || 1);
@@ -3063,9 +3089,7 @@
 
         if (els.jobAddress) {
           els.jobAddress.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" || e.keyCode === 13) {
-              e.preventDefault();
-            }
+            if (e.key === "Enter" || e.keyCode === 13) e.preventDefault();
           });
           els.jobAddress.addEventListener("input", resizeJobAddressBox);
         }
@@ -3168,9 +3192,7 @@
             let toAccVal = els.jobToAcc ? els.jobToAcc.value.trim() : "";
 
             if (fromAccNum === 0) {
-              if (parsedItemsSum > 0) {
-                servicesVal = String(parsedItemsSum);
-              }
+              if (parsedItemsSum > 0) servicesVal = String(parsedItemsSum);
               if (cashReceived > 0) {
                 const effSrv = parsedItemsSum > 0 ? parsedItemsSum : cashReceived;
                 servicesVal = String(effSrv);
@@ -3196,6 +3218,7 @@
               state.jobs.push(jobPayload);
             }
 
+            saveState();
             resetJobForm();
             renderJobsUI();
             renderReport();
@@ -3213,9 +3236,7 @@
               return;
             }
             const delBtn = e.target.closest(".del-job-btn");
-            if (delBtn) {
-              deleteJob(delBtn.dataset.delId);
-            }
+            if (delBtn) deleteJob(delBtn.dataset.delId);
           });
         }
 
@@ -3224,9 +3245,7 @@
             const copyBtn = e.target.closest(".archive-copy-btn");
             if (copyBtn) {
               const entry = (state.reportArchive || []).find((a) => a.id === copyBtn.dataset.copyArchiveId);
-              if (entry && entry.text) {
-                copyTextToClipboard(entry.text, `Отчёт за ${entry.date} скопирован`);
-              }
+              if (entry && entry.text) copyTextToClipboard(entry.text, `Отчёт за ${entry.date} скопирован`);
               return;
             }
 
@@ -3340,11 +3359,13 @@
             };
             state.services.push(newItem);
             state.selectedServiceId = newItem.id;
+            presetBuilderServiceId = newItem.id;
             if (els.newServiceName) els.newServiceName.value = "";
             if (els.newServicePrice) els.newServicePrice.value = "";
             syncPresetsWithServices();
             saveState();
             renderServicesSettings();
+            renderPresetBuilderPicker();
             renderPresetsSettings();
             renderServiceSelector();
             renderOneHandHelpers();
@@ -3356,10 +3377,12 @@
           els.btnResetDefaultServices.addEventListener("click", () => {
             state.services = DEFAULT_SERVICES.map((s) => ({ ...s }));
             state.selectedServiceId = state.services[0].id;
+            presetBuilderServiceId = state.services[0].id;
             editingServiceId = null;
             syncPresetsWithServices();
             saveState();
             renderServicesSettings();
+            renderPresetBuilderPicker();
             renderPresetsSettings();
             renderServiceSelector();
             renderOneHandHelpers();
@@ -3401,6 +3424,7 @@
               syncPresetsWithServices();
               saveState();
               renderServicesSettings();
+              renderPresetBuilderPicker();
               renderPresetsSettings();
               renderServiceSelector();
               renderOneHandHelpers();
@@ -3417,55 +3441,86 @@
                 return;
               }
               state.services = currentList.filter((s) => s.id !== srvId);
-              if (state.selectedServiceId === srvId) {
-                state.selectedServiceId = state.services[0].id;
-              }
-              if (editingServiceId === srvId) {
-                editingServiceId = null;
-              }
+              if (state.selectedServiceId === srvId) state.selectedServiceId = state.services[0].id;
+              if (presetBuilderServiceId === srvId) presetBuilderServiceId = state.services[0].id;
+              if (editingServiceId === srvId) editingServiceId = null;
               saveState();
               renderServicesSettings();
+              renderPresetBuilderPicker();
               renderServiceSelector();
               showToast("Позиция удалена", "warn");
             }
           });
         }
 
+        if (els.newPresetQuickServicesBar) {
+          els.newPresetQuickServicesBar.addEventListener("click", (e) => {
+            const rmBtn = e.target.closest(".preset-rm-btn");
+            if (rmBtn) {
+              e.stopPropagation();
+              removePresetServiceEntry(rmBtn.dataset.presetRmId);
+              return;
+            }
+            const decBtn = e.target.closest(".preset-dec-btn");
+            if (decBtn) {
+              e.stopPropagation();
+              const targetId = decBtn.dataset.presetDecId;
+              presetBuilderServiceId = targetId;
+              adjustPresetServiceQty(targetId, -1);
+              return;
+            }
+            const incBtn = e.target.closest(".preset-inc-btn");
+            if (incBtn) {
+              e.stopPropagation();
+              const targetId = incBtn.dataset.presetIncId;
+              presetBuilderServiceId = targetId;
+              adjustPresetServiceQty(targetId, 1);
+              return;
+            }
+            const btn = e.target.closest(".preset-quick-srv-btn");
+            if (!btn) return;
+            const clickedSrvId = btn.dataset.presetSrvId;
+            presetBuilderServiceId = clickedSrvId;
+            adjustPresetServiceQty(clickedSrvId, 1);
+          });
+        }
+
         if (els.addPresetForm) {
           els.addPresetForm.addEventListener("submit", (e) => {
             e.preventDefault();
-            const label = els.newPresetLabel ? els.newPresetLabel.value.trim() : "";
-            const rawItems = els.newPresetItems ? els.newPresetItems.value : "";
+            const picked = getNewPresetSelectedEntries();
+            const built = buildPresetItemsFromSelection(picked);
             const comment = els.newPresetComment ? els.newPresetComment.value.trim() : "";
-            const items = String(rawItems || "")
-              .split(/\r?\n/)
-              .map((line) => line.trim())
-              .filter(Boolean);
 
-            if (!label) {
-              showToast("Введите название кнопки шаблона", "warn");
-              if (els.newPresetLabel) els.newPresetLabel.focus();
+            if (built.items.length === 0) {
+              showToast("Нажмите хотя бы на одну услугу, чтобы добавить её в шаблон", "warn");
               return;
             }
-            if (items.length === 0) {
-              showToast("Добавьте хотя бы одну позицию шаблона", "warn");
-              if (els.newPresetItems) els.newPresetItems.focus();
-              return;
-            }
+
+            const autoTitle = picked
+              .map((entry) => {
+                const srv = getServicesList().find((s) => s.id === entry.serviceId);
+                if (!srv) return "";
+                return entry.qty > 1 ? `${srv.name} ×${entry.qty}` : srv.name;
+              })
+              .filter(Boolean)
+              .join(" + ");
+
+            const label = `${autoTitle} (${formatMoney(built.total)} ₽)`;
 
             const nextPresets = getPresetsList();
             nextPresets.push({
               id: `preset_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
               label,
-              items,
+              items: built.items,
               comment
             });
             state.presets = nextPresets;
-            if (els.newPresetLabel) els.newPresetLabel.value = "";
-            if (els.newPresetItems) els.newPresetItems.value = "";
             if (els.newPresetComment) els.newPresetComment.value = "";
+            draftPresetEntries = [];
             syncPresetsWithServices();
             saveState();
+            renderPresetBuilderPicker();
             renderPresetsSettings();
             renderOneHandHelpers();
             showToast(`Шаблон «${label}» добавлен`, "success");
@@ -3476,8 +3531,10 @@
           els.btnResetDefaultPresets.addEventListener("click", () => {
             state.presets = DEFAULT_JOB_PRESETS.map((p) => ({ ...p, items: [...p.items] }));
             editingPresetId = null;
+            draftPresetEntries = [];
             syncPresetsWithServices();
             saveState();
+            renderPresetBuilderPicker();
             renderPresetsSettings();
             renderOneHandHelpers();
             showToast("Шаблоны заявок сброшены по умолчанию", "info");
@@ -3538,9 +3595,7 @@
             if (delBtn) {
               const presetId = delBtn.dataset.delPresetId;
               state.presets = getPresetsList().filter((p) => p.id !== presetId);
-              if (editingPresetId === presetId) {
-                editingPresetId = null;
-              }
+              if (editingPresetId === presetId) editingPresetId = null;
               saveState();
               renderPresetsSettings();
               renderOneHandHelpers();
@@ -3557,9 +3612,7 @@
 
         window.addEventListener("appinstalled", () => {
           deferredInstallPrompt = null;
-          if (els.btnInstallPwaHeader) {
-            els.btnInstallPwaHeader.classList.add("hidden");
-          }
+          if (els.btnInstallPwaHeader) els.btnInstallPwaHeader.classList.add("hidden");
           showToast("Приложение установлено на главный экран", "success");
         });
       }
@@ -3567,9 +3620,7 @@
       function init() {
         setupPwaSupport();
         loadState();
-        if (syncPresetsWithServices()) {
-          saveState();
-        }
+        if (syncPresetsWithServices()) saveState();
         hydrateFormInputs();
         bindEvents();
         renderJobsUI();

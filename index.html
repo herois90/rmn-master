@@ -144,35 +144,34 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="inputDate" class="block text-xs font-medium text-slate-600 mb-1">Дата смены</label>
+          <div class="grid grid-cols-12 gap-2 items-end">
+            <div class="col-span-3 min-w-0">
+              <label for="inputDate" class="block text-[11px] font-medium text-slate-600 mb-1 truncate">Дата смены</label>
               <input
                 type="text"
                 id="inputDate"
                 placeholder="дд.мм.гггг"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-sm font-semibold"
+                class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-xs font-semibold text-center tabular-nums"
               />
             </div>
-            <div>
-              <label for="inputManager" class="block text-xs font-medium text-slate-600 mb-1">Менеджер</label>
+            <div class="col-span-4 min-w-0">
+              <label for="inputManager" class="block text-[11px] font-medium text-slate-600 mb-1 truncate">Менеджер</label>
               <input
                 type="text"
                 id="inputManager"
                 placeholder="Ишков Н."
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-sm"
+                class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-xs"
               />
             </div>
-          </div>
-
-          <div>
-            <label for="inputInstallers" class="block text-xs font-medium text-slate-600 mb-1">Монтажники</label>
-            <input
-              type="text"
-              id="inputInstallers"
-              placeholder="Горыныч КЛ Азисов"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-sm"
-            />
+            <div class="col-span-5 min-w-0">
+              <label for="inputInstallers" class="block text-[11px] font-medium text-slate-600 mb-1 truncate">Монтажники</label>
+              <input
+                type="text"
+                id="inputInstallers"
+                placeholder="Горыныч КЛ Азисов"
+                class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-xs"
+              />
+            </div>
           </div>
         </div>
 
@@ -223,9 +222,9 @@
             </div>
           </div>
 
-          <div class="pt-2 border-t border-slate-100 space-y-2.5">
+          <div class="space-y-2 pt-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-700">Заправки</span>
+              <span class="text-xs font-semibold text-slate-700">Заправки</span>
               <button
                 type="button"
                 id="btnAddFuel"
@@ -234,7 +233,6 @@
                 + Ещё заправка
               </button>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <select
                 id="inputFuelType"
@@ -252,9 +250,8 @@
                 class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-xs sm:text-sm"
               />
             </div>
+            <div id="extraFuelsContainer" class="space-y-2"></div>
           </div>
-
-          <div id="extraFuelsContainer" class="space-y-2.5"></div>
         </div>
 
         <button
@@ -312,47 +309,6 @@
           <div class="space-y-1 pt-2 border-t border-slate-100">
             <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Быстрый выбор услуг</span>
             <div id="quickServicesBar" class="flex flex-wrap gap-2"></div>
-          </div>
-
-          <div class="bg-slate-50/90 border border-slate-200/90 rounded-2xl p-3.5 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-700">Услуга и количество</span>
-              <span id="serviceCalcFormula" class="text-xs font-bold text-emerald-700">1 × 180 ₽ = 180 ₽</span>
-            </div>
-
-            <div class="flex items-center gap-1.5 sm:gap-2">
-              <button
-                type="button"
-                id="btnQtyMinus"
-                class="w-10 sm:w-11 h-11 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-95 text-slate-800 font-bold text-lg flex items-center justify-center shrink-0 transition"
-                aria-label="Уменьшить количество"
-              >
-                −
-              </button>
-              <input
-                type="number"
-                inputmode="numeric"
-                min="1"
-                id="serviceQty"
-                value="1"
-                class="w-16 sm:w-20 h-11 px-2 rounded-xl border border-blue-400 bg-white focus:border-blue-600 focus:outline-none text-center text-sm font-bold text-slate-900 shrink-0"
-              />
-              <button
-                type="button"
-                id="btnQtyPlus"
-                class="w-10 sm:w-11 h-11 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-95 text-slate-800 font-bold text-lg flex items-center justify-center shrink-0 transition"
-                aria-label="Увеличить количество"
-              >
-                +
-              </button>
-              <button
-                type="button"
-                id="btnConfirmService"
-                class="flex-1 min-w-0 h-11 px-3 sm:px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm shadow-xs transition flex items-center justify-center gap-1 whitespace-nowrap"
-              >
-                <span>✓ Подтвердить</span>
-              </button>
-            </div>
           </div>
 
           <div class="bg-slate-50/90 border border-slate-200/90 rounded-2xl p-3.5 space-y-2">
@@ -708,25 +664,6 @@
       <div class="text-xs text-slate-600 truncate min-w-0">
         <span class="font-bold text-slate-900" id="footerTotalMoney">0 ₽</span> за день
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button
-          type="button"
-          id="btnFooterSendBot"
-          class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold transition flex items-center gap-1"
-          title="Отправить / обновить отчёт в Telegram-боте"
-        >
-          <span>🤖</span>
-          <span>В бот</span>
-        </button>
-        <button
-          type="button"
-          id="btnQuickCopy"
-          class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-semibold transition flex items-center gap-1"
-        >
-          <span>📋</span>
-          <span>Копировать</span>
-        </button>
-      </div>
     </footer>
   </div>
 
@@ -849,11 +786,6 @@
         jobDesc: document.getElementById("jobDesc"),
         jobPresetsBar: document.getElementById("jobPresetsBar"),
         quickServicesBar: document.getElementById("quickServicesBar"),
-        serviceCalcFormula: document.getElementById("serviceCalcFormula"),
-        btnQtyMinus: document.getElementById("btnQtyMinus"),
-        serviceQty: document.getElementById("serviceQty"),
-        btnQtyPlus: document.getElementById("btnQtyPlus"),
-        btnConfirmService: document.getElementById("btnConfirmService"),
         btnClearSelectedItems: document.getElementById("btnClearSelectedItems"),
         jobSelectedItemsBox: document.getElementById("jobSelectedItemsBox"),
         btnPayCash: document.getElementById("btnPayCash"),
@@ -875,8 +807,6 @@
         archiveCountBadge: document.getElementById("archiveCountBadge"),
         reportArchiveList: document.getElementById("reportArchiveList"),
         btnCopyReportTab: document.getElementById("btnCopyReportTab"),
-        btnQuickCopy: document.getElementById("btnQuickCopy"),
-        btnFooterSendBot: document.getElementById("btnFooterSendBot"),
         botTokenInput: document.getElementById("botTokenInput"),
         botChatIdInput: document.getElementById("botChatIdInput"),
         botAutoSendCheckbox: document.getElementById("botAutoSendCheckbox"),
@@ -1120,6 +1050,64 @@
         return qtyByName;
       }
 
+      function adjustJobSelectedServiceQty(serviceId, delta) {
+        const srv = getServicesList().find((s) => s.id === serviceId);
+        if (!srv || !els.jobSelectedItemsBox) return;
+
+        const targetKey = String(srv.name || "").trim().toLowerCase();
+        const lines = String(els.jobSelectedItemsBox.value || "")
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+
+        const entries = [];
+        let found = false;
+
+        lines.forEach((line) => {
+          const parsed = parseServiceLineItem(line);
+          if (parsed && parsed.name && parsed.name.trim().toLowerCase() === targetKey) {
+            if (!found) {
+              found = true;
+              const currentMapQty = getSelectedServiceQuantitiesMap().get(targetKey) || parsed.qty || 1;
+              const nextQty = Math.round((currentMapQty + delta + Number.EPSILON) * 100) / 100;
+              if (nextQty > 0) {
+                entries.push(formatSelectedItemDisplayLine(srv.name, nextQty));
+              }
+            }
+          } else if (parsed && parsed.name) {
+            entries.push(formatSelectedItemDisplayLine(parsed.name, parsed.qty));
+          } else {
+            entries.push(line);
+          }
+        });
+
+        if (!found && delta > 0) {
+          entries.push(formatSelectedItemDisplayLine(srv.name, delta));
+        }
+
+        els.jobSelectedItemsBox.value = entries.join("\n");
+        resizeSelectedItemsBox();
+
+        const totalItemsSum = parseSelectedItemsSum();
+        if (els.jobServices) {
+          els.jobServices.value = totalItemsSum > 0 ? String(totalItemsSum) : "";
+        }
+        if (parseNum(els.jobFromAcc ? els.jobFromAcc.value : 0) > 0) {
+          if (els.jobFromAcc) {
+            els.jobFromAcc.value = totalItemsSum > 0 ? String(totalItemsSum) : "";
+          }
+        } else {
+          const cashVal = parseNum(els.jobCashReceived ? els.jobCashReceived.value : 0);
+          if (cashVal > 0 && els.jobToAcc) {
+            els.jobToAcc.value = String(Math.max(0, Math.round((cashVal - totalItemsSum + Number.EPSILON) * 100) / 100));
+          }
+        }
+
+        updatePaymentCalculationPreview();
+        renderServiceSelector();
+        saveState();
+      }
+
       function resizeTextareaToContent(box, minHeight) {
         if (!box) return;
         box.style.height = "auto";
@@ -1140,10 +1128,6 @@
 
       function resizeMlWarehouseBox() {
         resizeTextareaToContent(els.mlWarehouseBox, 76);
-      }
-
-      function resizePresetItemsBox() {
-        resizeTextareaToContent(els.newPresetItemsBox, 56);
       }
 
       let draftPresetEntries = [];
@@ -2301,16 +2285,8 @@
 
       function updateServiceFormula() {
         const services = getServicesList();
-        const selected = services.find((s) => s.id === state.selectedServiceId) || services[0];
-        const qty = Math.max(1, parseInt(state.serviceQty, 10) || 1);
-        state.serviceQty = qty;
-        if (els.serviceQty && document.activeElement !== els.serviceQty) {
-          els.serviceQty.value = String(qty);
-        }
-        const unitPrice = selected ? parseNum(selected.price) : 0;
-        const total = Math.round((unitPrice * qty + Number.EPSILON) * 100) / 100;
-        if (els.serviceCalcFormula) {
-          els.serviceCalcFormula.textContent = `${qty} × ${formatMoney(unitPrice)} ₽ = ${formatMoney(total)} ₽`;
+        if (!services.some((s) => s.id === state.selectedServiceId)) {
+          state.selectedServiceId = services[0].id;
         }
       }
 
@@ -2330,29 +2306,40 @@
               const addedQty = selectedQtyMap.get(srvKey) || 0;
               const isInJob = addedQty > 0;
 
-              let btnStyleClass = "bg-blue-50/70 hover:bg-blue-100/80 text-blue-900 border-blue-200/70";
+              let btnStyleClass = "bg-white hover:bg-blue-50 text-slate-800 border-slate-200";
               if (isInJob) {
                 btnStyleClass = isSelected
-                  ? "bg-emerald-600 text-white border-emerald-700 shadow-xs ring-2 ring-blue-500/50"
-                  : "bg-emerald-100 hover:bg-emerald-200/90 text-emerald-950 border-emerald-400";
+                  ? "bg-emerald-600 text-white border-emerald-700 shadow-xs ring-2 ring-blue-500/40"
+                  : "bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-emerald-300";
               } else if (isSelected) {
                 btnStyleClass = "bg-blue-600 text-white border-blue-600 shadow-xs";
               }
 
-              const badgeHtml = isInJob
-                ? `<span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                    isSelected ? "bg-white/20 text-white" : "bg-emerald-600 text-white"
-                  }">× ${formatMoney(addedQty)}</span>`
-                : "";
-
-              const cancelBtnHtml = isInJob
-                ? `<button
-                    type="button"
-                    data-cancel-service-name="${escapeHtml(srv.name)}"
-                    title="Убрать услугу «${escapeHtml(srv.name)}» из заявки"
-                    aria-label="Убрать услугу ${escapeHtml(srv.name)}"
-                    class="cancel-srv-btn ml-1.5 w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-700 active:scale-90 text-white text-[11px] font-extrabold leading-none flex items-center justify-center shrink-0 shadow-2xs transition"
-                  >✕</button>`
+              const controlsHtml = isInJob
+                ? `
+                  <span class="inline-flex items-center gap-1 ml-1.5">
+                    <button
+                      type="button"
+                      data-job-srv-dec-id="${escapeHtml(srv.id)}"
+                      title="Уменьшить количество"
+                      class="job-srv-dec-btn w-5 h-5 rounded-md ${isSelected ? "bg-white/20 hover:bg-white/30 text-white" : "bg-white hover:bg-slate-100 text-slate-800 border border-slate-300"} text-xs font-extrabold leading-none flex items-center justify-center"
+                    >−</button>
+                    <span class="px-1 text-[11px] font-extrabold tabular-nums">×${formatMoney(addedQty)}</span>
+                    <button
+                      type="button"
+                      data-job-srv-inc-id="${escapeHtml(srv.id)}"
+                      title="Увеличить количество"
+                      class="job-srv-inc-btn w-5 h-5 rounded-md ${isSelected ? "bg-white/20 hover:bg-white/30 text-white" : "bg-white hover:bg-slate-100 text-slate-800 border border-slate-300"} text-xs font-extrabold leading-none flex items-center justify-center"
+                    >+</button>
+                    <button
+                      type="button"
+                      data-cancel-service-name="${escapeHtml(srv.name)}"
+                      title="Убрать услугу «${escapeHtml(srv.name)}» из заявки"
+                      aria-label="Убрать услугу ${escapeHtml(srv.name)}"
+                      class="cancel-srv-btn w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-700 active:scale-90 text-white text-[10px] font-extrabold leading-none flex items-center justify-center shrink-0 transition"
+                    >✕</button>
+                  </span>
+                `
                 : "";
 
               return `
@@ -2362,8 +2349,8 @@
                     data-service-id="${escapeHtml(srv.id)}"
                     class="quick-srv-btn py-2 ${isInJob ? "pl-3 pr-0.5" : "px-3"} text-xs font-semibold active:scale-95 inline-flex items-center"
                   >
-                    <span>+ ${escapeHtml(srv.name)} · ${formatMoney(srv.price)} ₽</span>${badgeHtml}
-                  </button>${cancelBtnHtml}
+                    <span>+ ${escapeHtml(srv.name)} · ${formatMoney(srv.price)} ₽</span>
+                  </button>${controlsHtml}
                 </div>
               `;
             })
@@ -2412,38 +2399,6 @@
         renderServiceSelector();
         saveState();
         showToast(`Убрано: ${serviceName}`, "info");
-      }
-
-      function confirmSelectedService() {
-        const services = getServicesList();
-        const selected = services.find((s) => s.id === state.selectedServiceId) || services[0];
-        if (!selected) return;
-
-        const qty = Math.max(1, parseInt(els.serviceQty ? els.serviceQty.value : state.serviceQty, 10) || 1);
-        const formattedLine = formatSelectedItemDisplayLine(selected.name, qty);
-
-        if (els.jobSelectedItemsBox && formattedLine) {
-          const current = normalizeSelectedItemsBoxText(els.jobSelectedItemsBox.value);
-          els.jobSelectedItemsBox.value = current ? `${current}\n${formattedLine}` : formattedLine;
-          resizeSelectedItemsBox();
-        }
-
-        state.serviceQty = 1;
-        if (els.serviceQty) els.serviceQty.value = "1";
-
-        const totalItemsSum = parseSelectedItemsSum();
-        if (els.jobServices) els.jobServices.value = String(totalItemsSum);
-        if (els.jobFromAcc) els.jobFromAcc.value = "";
-
-        const cashVal = parseNum(els.jobCashReceived ? els.jobCashReceived.value : 0);
-        if (cashVal > 0 && els.jobToAcc) {
-          els.jobToAcc.value = cashVal > totalItemsSum ? String(cashVal - totalItemsSum) : "0";
-        }
-
-        updatePaymentCalculationPreview();
-        renderServiceSelector();
-        saveState();
-        showToast(`Добавлено: ${formattedLine}`, "success");
       }
 
       function renderServicesSettings() {
@@ -2627,7 +2582,6 @@
         }
         if (els.jobDesc) resizeJobDescBox();
         state.serviceQty = 1;
-        if (els.serviceQty) els.serviceQty.value = "1";
         updateServiceFormula();
         updatePaymentCalculationPreview();
         renderServiceSelector();
@@ -3029,46 +2983,28 @@
               removeServiceFromSelectedBox(cancelBtn.dataset.cancelServiceName);
               return;
             }
+            const decBtn = e.target.closest(".job-srv-dec-btn");
+            if (decBtn) {
+              e.stopPropagation();
+              const targetId = decBtn.dataset.jobSrvDecId;
+              state.selectedServiceId = targetId;
+              adjustJobSelectedServiceQty(targetId, -1);
+              return;
+            }
+            const incBtn = e.target.closest(".job-srv-inc-btn");
+            if (incBtn) {
+              e.stopPropagation();
+              const targetId = incBtn.dataset.jobSrvIncId;
+              state.selectedServiceId = targetId;
+              adjustJobSelectedServiceQty(targetId, 1);
+              return;
+            }
             const btn = e.target.closest(".quick-srv-btn");
             if (!btn) return;
-            state.selectedServiceId = btn.dataset.serviceId;
-            state.serviceQty = 1;
-            if (els.serviceQty) els.serviceQty.value = "1";
-            renderServiceSelector();
-            saveState();
+            const clickedSrvId = btn.dataset.serviceId;
+            state.selectedServiceId = clickedSrvId;
+            adjustJobSelectedServiceQty(clickedSrvId, 1);
           });
-        }
-
-        if (els.btnQtyMinus) {
-          els.btnQtyMinus.addEventListener("click", () => {
-            const currentVal = els.serviceQty ? parseInt(els.serviceQty.value, 10) : state.serviceQty;
-            state.serviceQty = Math.max(1, (currentVal || 1) - 1);
-            if (els.serviceQty) els.serviceQty.value = String(state.serviceQty);
-            updateServiceFormula();
-            saveState();
-          });
-        }
-
-        if (els.btnQtyPlus) {
-          els.btnQtyPlus.addEventListener("click", () => {
-            const currentVal = els.serviceQty ? parseInt(els.serviceQty.value, 10) : state.serviceQty;
-            state.serviceQty = Math.max(1, (currentVal || 1) + 1);
-            if (els.serviceQty) els.serviceQty.value = String(state.serviceQty);
-            updateServiceFormula();
-            saveState();
-          });
-        }
-
-        if (els.serviceQty) {
-          els.serviceQty.addEventListener("input", () => {
-            state.serviceQty = Math.max(1, parseInt(els.serviceQty.value, 10) || 1);
-            updateServiceFormula();
-            saveState();
-          });
-        }
-
-        if (els.btnConfirmService) {
-          els.btnConfirmService.addEventListener("click", confirmSelectedService);
         }
 
         if (els.btnClearSelectedItems) {
@@ -3261,18 +3197,6 @@
         if (els.btnCopyReportTab) {
           els.btnCopyReportTab.addEventListener("click", () => {
             copyTextToClipboard(buildReportText(), "Готовый отчёт скопирован");
-          });
-        }
-
-        if (els.btnQuickCopy) {
-          els.btnQuickCopy.addEventListener("click", () => {
-            copyTextToClipboard(buildReportText(), "Отчёт скопирован в буфер обмена");
-          });
-        }
-
-        if (els.btnFooterSendBot) {
-          els.btnFooterSendBot.addEventListener("click", () => {
-            sendReportViaBotApi({ silent: false });
           });
         }
 

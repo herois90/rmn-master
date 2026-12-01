@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+  <!-- Метаданные документа, PWA-настройки и адаптивный вьюпорт -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#2563eb" />
@@ -16,6 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    /* Базовая типографика и плавное авторасширение текстовых полей */
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-tap-highlight-color: transparent;
@@ -33,13 +35,7 @@
     <header class="bg-white border-b border-slate-200 px-4 py-3 sticky top-0 z-20">
       <div class="flex items-start gap-2.5">
         <div id="headerAppIconWrap" class="w-10 h-10 rounded-2xl overflow-hidden bg-blue-600 flex items-center justify-center shadow-sm shrink-0 mt-0.5 border border-blue-700/20 text-white">
-          <img
-            id="headerAppIcon"
-            src="7b5a71dd-d93c-43db-aa1d-e2a96061a882.png"
-            alt=""
-            class="w-full h-full object-cover"
-          />
-          <svg id="headerAppIconFallback" class="hidden w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg id="headerAppIconFallback" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
             <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
             <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
@@ -301,16 +297,19 @@
             ></textarea>
           </div>
 
+          <!-- Быстрые пресеты заявок -->
           <div class="space-y-1">
             <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Быстрые пресеты заявок</span>
             <div id="jobPresetsBar" class="flex flex-wrap gap-1.5"></div>
           </div>
 
+          <!-- Быстрый выбор услуг с счётчиком -->
           <div class="space-y-1 pt-2 border-t border-slate-100">
             <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Быстрый выбор услуг</span>
             <div id="quickServicesBar" class="flex flex-wrap gap-2"></div>
           </div>
 
+          <!-- Выбранные услуги -->
           <div class="bg-slate-50/90 border border-slate-200/90 rounded-2xl p-3.5 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <label for="jobSelectedItemsBox" class="text-xs font-bold text-slate-700 leading-tight">
@@ -335,22 +334,19 @@
             ></textarea>
           </div>
 
+          <!-- Оплата и автоматический расчёт наличных и списания со счёта -->
           <div class="bg-slate-50/90 border border-slate-200/90 rounded-2xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <span class="text-xs font-bold text-slate-700">Оплата и расчёт</span>
               <span id="paymentDiffPreview" class="text-[11px] font-bold text-slate-600">
-                Услуги: 0 ₽ · На счёт: 0 ₽
+                Наличными: 0 ₽ · Со счёта: 0 ₽
               </span>
             </div>
 
-            <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
-              <button
-                type="button"
-                id="btnPayCash"
-                class="py-2.5 px-2 sm:px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-[0.99] text-emerald-800 border border-emerald-200 text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 whitespace-nowrap"
-              >
-                <span>💵 Наличными</span>
-              </button>
+            <div class="flex items-center gap-2.5">
+              <label for="jobCashReceived" class="text-xs font-semibold text-slate-700 shrink-0">
+                💵 Наличными
+              </label>
               <input
                 type="number"
                 inputmode="numeric"
@@ -358,15 +354,8 @@
                 step="any"
                 id="jobCashReceived"
                 placeholder="Взято ₽"
-                class="w-full min-w-0 px-2.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-emerald-500 focus:outline-none text-xs sm:text-sm font-semibold text-center text-slate-900"
+                class="w-full min-w-0 px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-emerald-500 focus:outline-none text-xs sm:text-sm font-semibold text-slate-900 tabular-nums"
               />
-              <button
-                type="button"
-                id="btnPayFromAccount"
-                class="py-2.5 px-2 sm:px-3 rounded-xl bg-blue-50 hover:bg-blue-100 active:scale-[0.99] text-blue-800 border border-blue-200 text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 truncate"
-              >
-                <span>💳 Со счёта (0 ₽)</span>
-              </button>
             </div>
 
             <input type="hidden" id="jobFromAcc" value="" />
@@ -374,6 +363,7 @@
             <input type="hidden" id="jobToAcc" value="" />
           </div>
 
+          <!-- Складской отчёт ML -->
           <div class="bg-slate-50/90 border border-slate-200/90 rounded-2xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <label for="mlWarehouseBox" class="text-xs font-bold text-slate-700 leading-tight">
@@ -392,7 +382,7 @@
               id="mlWarehouseBox"
               rows="3"
               placeholder="15м фттх мн&#10;1/2 синий scsc&#10;onu Alcatel_17970"
-              class="auto-expand w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-blue-500 focus:outline-none text-xs sm:text-sm leading-relaxed text-slate-800 resize-none"
+              class="auto-expand w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-blue-500 focus:outline-none text-xs sm:text-sm leading-relaxed text-slate-800 resize-none"
             ></textarea>
 
             <button
@@ -405,6 +395,7 @@
             </button>
           </div>
 
+          <!-- Время заявки и кнопки сохранения -->
           <div class="flex items-end gap-2 pt-0.5">
             <div class="w-28 shrink-0">
               <label for="jobTime" class="block text-xs font-medium text-slate-600 mb-1">Время</label>
@@ -443,6 +434,7 @@
           </div>
         </form>
 
+        <!-- Список заявок за день -->
         <div class="space-y-2.5">
           <div class="flex items-center justify-between px-1">
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Список заявок за день</h3>
@@ -474,6 +466,7 @@
           ></textarea>
         </div>
 
+        <!-- Кольцевой архив отчётов -->
         <div id="reportArchiveContainer" class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -575,6 +568,7 @@
           <p id="botStatusHint" class="text-[11px] text-slate-500 break-words"></p>
         </div>
 
+        <!-- Управление услугами и ценами -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-3.5">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-bold text-slate-800">⚙️ Настройки услуг, расходников и цен</h2>
@@ -616,6 +610,7 @@
           <ul id="servicesListView" class="divide-y divide-slate-100 text-xs pt-1"></ul>
         </div>
 
+        <!-- Конструктор шаблонов (пресетов) -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-3.5">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-bold text-slate-800">⚡ Шаблоны (пресеты) заявок</h2>
@@ -671,6 +666,7 @@
     (function () {
       "use strict";
 
+      /* Константы локального хранилища, архива и таймера кнопки «Новый день» */
       const STORAGE_KEY = "pmh_full_project_state_v2";
       const MAX_ARCHIVED_REPORTS = 15;
       const NEW_DAY_HOLD_MS = 3000;
@@ -747,6 +743,7 @@
       let newDayHoldStart = 0;
       let newDayTriggered = false;
       let deferredInstallPrompt = null;
+      let draftPresetEntries = [];
 
       const els = {
         headerTodayBadge: document.getElementById("headerTodayBadge"),
@@ -788,8 +785,6 @@
         quickServicesBar: document.getElementById("quickServicesBar"),
         btnClearSelectedItems: document.getElementById("btnClearSelectedItems"),
         jobSelectedItemsBox: document.getElementById("jobSelectedItemsBox"),
-        btnPayCash: document.getElementById("btnPayCash"),
-        btnPayFromAccount: document.getElementById("btnPayFromAccount"),
         jobCashReceived: document.getElementById("jobCashReceived"),
         paymentDiffPreview: document.getElementById("paymentDiffPreview"),
         jobFromAcc: document.getElementById("jobFromAcc"),
@@ -830,6 +825,7 @@
         footerTotalMoney: document.getElementById("footerTotalMoney")
       };
 
+      /* Форматирование чисел, валюты, даты и безопасное экранирование */
       function parseNum(val) {
         if (typeof val === "number") return Number.isFinite(val) ? val : 0;
         const cleaned = String(val || "").replace(/\s+/g, "").replace(",", ".");
@@ -909,6 +905,7 @@
         return state.presets;
       }
 
+      /* Разбор строк услуг/расходников и расчёт сплита оплаты (наличные / со счёта / на счёт) */
       function parseServiceLineItem(line) {
         const clean = String(line || "").trim();
         if (!clean) return null;
@@ -1050,6 +1047,71 @@
         return qtyByName;
       }
 
+      function computeJobPaymentSplit(itemsSum, cashInputEl, fromAccEl, servicesEl, toAccEl) {
+        const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+        const rawCashStr = cashInputEl ? String(cashInputEl.value || "").trim() : "";
+        const hasCashInput = rawCashStr !== "";
+        const cashVal = hasCashInput ? Math.max(0, parseNum(rawCashStr)) : 0;
+
+        let fromAccVal = 0;
+        let servicesVal = 0;
+        let toAccVal = 0;
+
+        if (!hasCashInput) {
+          fromAccVal = round2(itemsSum);
+          servicesVal = 0;
+          toAccVal = 0;
+        } else if (itemsSum <= 0) {
+          fromAccVal = 0;
+          servicesVal = round2(cashVal);
+          toAccVal = 0;
+        } else if (cashVal < itemsSum) {
+          fromAccVal = round2(itemsSum - cashVal);
+          servicesVal = round2(cashVal);
+          toAccVal = 0;
+        } else {
+          fromAccVal = 0;
+          servicesVal = round2(itemsSum);
+          toAccVal = round2(cashVal - itemsSum);
+        }
+
+        if (fromAccEl) fromAccEl.value = fromAccVal > 0 ? String(fromAccVal) : "";
+        if (servicesEl) servicesEl.value = servicesVal > 0 ? String(servicesVal) : "";
+        if (toAccEl) toAccEl.value = toAccVal > 0 ? String(toAccVal) : "";
+
+        return {
+          itemsSum: round2(itemsSum),
+          hasCashInput,
+          cashVal: round2(cashVal),
+          fromAcc: fromAccVal,
+          services: servicesVal,
+          toAcc: toAccVal
+        };
+      }
+
+      function formatJobTotalSummary(fromAcc, services, toAcc) {
+        const f = parseNum(fromAcc);
+        const s = parseNum(services);
+        const t = parseNum(toAcc);
+        const total = Math.round((f + s + t + Number.EPSILON) * 100) / 100;
+        const cashPart = Math.round((s + t + Number.EPSILON) * 100) / 100;
+
+        if (f > 0 && cashPart === 0) {
+          return `Сумма: ${formatMoney(total)} ₽ (со счета)`;
+        }
+        if (s > 0 && t === 0 && f === 0) {
+          return `Сумма: ${formatMoney(total)} ₽ (наличными)`;
+        }
+        const parts = [];
+        if (s > 0) parts.push(`${formatMoney(s)} ₽ услуги`);
+        if (t > 0) parts.push(`${formatMoney(t)} ₽ на счет`);
+        if (f > 0) parts.push(`${formatMoney(f)} ₽ со счета`);
+        if (parts.length > 0) {
+          return `Сумма: ${formatMoney(total)} ₽ (${parts.join(" + ")})`;
+        }
+        return `Сумма: ${formatMoney(total)} ₽`;
+      }
+
       function adjustJobSelectedServiceQty(serviceId, delta) {
         const srv = getServicesList().find((s) => s.id === serviceId);
         if (!srv || !els.jobSelectedItemsBox) return;
@@ -1089,25 +1151,20 @@
         resizeSelectedItemsBox();
 
         const totalItemsSum = parseSelectedItemsSum();
-        if (els.jobServices) {
-          els.jobServices.value = totalItemsSum > 0 ? String(totalItemsSum) : "";
-        }
-        if (parseNum(els.jobFromAcc ? els.jobFromAcc.value : 0) > 0) {
-          if (els.jobFromAcc) {
-            els.jobFromAcc.value = totalItemsSum > 0 ? String(totalItemsSum) : "";
-          }
-        } else {
-          const cashVal = parseNum(els.jobCashReceived ? els.jobCashReceived.value : 0);
-          if (cashVal > 0 && els.jobToAcc) {
-            els.jobToAcc.value = String(Math.max(0, Math.round((cashVal - totalItemsSum + Number.EPSILON) * 100) / 100));
-          }
-        }
+        computeJobPaymentSplit(
+          totalItemsSum,
+          els.jobCashReceived,
+          els.jobFromAcc,
+          els.jobServices,
+          els.jobToAcc
+        );
 
         updatePaymentCalculationPreview();
         renderServiceSelector();
         saveState();
       }
 
+      /* Автоматическая регулировка высоты многострочных полей */
       function resizeTextareaToContent(box, minHeight) {
         if (!box) return;
         box.style.height = "auto";
@@ -1130,8 +1187,7 @@
         resizeTextareaToContent(els.mlWarehouseBox, 76);
       }
 
-      let draftPresetEntries = [];
-
+      /* Конструктор шаблонов (пресетов) */
       function getNewPresetSelectedEntries() {
         const services = getServicesList();
         const byId = new Map(draftPresetEntries.map((e) => [e.serviceId, e]));
@@ -1306,19 +1362,20 @@
         }
 
         const totalItemsSum = parseSelectedItemsSum();
-        if (els.jobServices) els.jobServices.value = String(totalItemsSum);
-        if (els.jobFromAcc) els.jobFromAcc.value = "";
-
-        const cashVal = parseNum(els.jobCashReceived ? els.jobCashReceived.value : 0);
-        if (cashVal > 0 && els.jobToAcc) {
-          els.jobToAcc.value = cashVal > totalItemsSum ? String(cashVal - totalItemsSum) : "0";
-        }
+        computeJobPaymentSplit(
+          totalItemsSum,
+          els.jobCashReceived,
+          els.jobFromAcc,
+          els.jobServices,
+          els.jobToAcc
+        );
 
         updatePaymentCalculationPreview();
         renderServiceSelector();
         showToast(`Применён шаблон: ${preset.label}`, "success");
       }
 
+      /* Настройка PWA-манифеста и автономной векторной иконки без битых внешних файлов */
       function isStandalonePwaMode() {
         try {
           return Boolean(
@@ -1342,33 +1399,16 @@
         return relativePath;
       }
 
+      function createInlineSvgIconDataUrl() {
+        const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#2563eb"/><path d="M40 100.4a88 88 0 0 1 112.64 0" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/><path d="M11.36 72a128 128 0 0 1 169.28 0" fill="none" stroke="#bfdbfe" stroke-width="14" stroke-linecap="round"/><path d="M68.24 128.88a48 48 0 0 1 55.6 0" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/><circle cx="96" cy="160" r="12" fill="#ffffff"/></svg>`;
+        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+      }
+
       function setupPwaSupport() {
         try {
-          const uploadedIconFile = "7b5a71dd-d93c-43db-aa1d-e2a96061a882.png";
-          const iconUrl = resolveSafeUrl(uploadedIconFile);
-
-          const headerIconEl = document.getElementById("headerAppIcon");
-          const headerIconFallback = document.getElementById("headerAppIconFallback");
-          const showFallbackIcon = function () {
-            if (headerIconEl) headerIconEl.classList.add("hidden");
-            if (headerIconFallback) headerIconFallback.classList.remove("hidden");
-          };
-
-          if (headerIconEl) {
-            headerIconEl.addEventListener("error", function onIconError() {
-              const currentSrc = headerIconEl.getAttribute("src") || "";
-              if (currentSrc !== uploadedIconFile) {
-                headerIconEl.addEventListener("error", showFallbackIcon, { once: true });
-                headerIconEl.src = uploadedIconFile;
-              } else {
-                showFallbackIcon();
-              }
-            }, { once: true });
-            headerIconEl.src = iconUrl;
-          }
-
+          const iconDataUrl = createInlineSvgIconDataUrl();
           const appleLink = document.getElementById("appleTouchIconLink");
-          if (appleLink) appleLink.href = iconUrl;
+          if (appleLink) appleLink.href = iconDataUrl;
 
           const isHttpContext = window.location && (window.location.protocol === "http:" || window.location.protocol === "https:");
           const basePathUrl = isHttpContext ? resolveSafeUrl("./") : "./";
@@ -1386,9 +1426,8 @@
             theme_color: "#2563eb",
             orientation: "portrait",
             icons: [
-              { src: iconUrl, sizes: "192x192", type: "image/png", purpose: "any" },
-              { src: iconUrl, sizes: "512x512", type: "image/png", purpose: "any" },
-              { src: iconUrl, sizes: "512x512", type: "image/png", purpose: "maskable" }
+              { src: iconDataUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any" },
+              { src: iconDataUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
             ]
           };
 
@@ -1452,28 +1491,17 @@
         const address = els.jobAddress ? els.jobAddress.value.trim() : "";
         const selectedItemsText = els.jobSelectedItemsBox ? els.jobSelectedItemsBox.value.trim() : "";
         const parsedItemsSum = parseSelectedItemsSum();
-        const cashReceived = parseNum(els.jobCashReceived ? els.jobCashReceived.value : 0);
-        const fromAccNum = parseNum(els.jobFromAcc ? els.jobFromAcc.value : 0);
-
-        let servicesVal = fromAccNum > 0
-          ? parseNum(els.jobServices ? els.jobServices.value : 0)
-          : (parsedItemsSum > 0 ? parsedItemsSum : parseNum(els.jobServices ? els.jobServices.value : 0));
-
-        let toAccVal = 0;
-        if (fromAccNum === 0 && cashReceived > 0) {
-          if (parsedItemsSum === 0 && servicesVal === 0) {
-            servicesVal = cashReceived;
-          }
-          toAccVal = cashReceived > servicesVal
-            ? Math.round((cashReceived - servicesVal + Number.EPSILON) * 100) / 100
-            : 0;
-        } else {
-          toAccVal = parseNum(els.jobToAcc ? els.jobToAcc.value : 0);
-        }
-
-        const totalCash = cashReceived > 0
-          ? cashReceived
-          : Math.round((servicesVal + toAccVal + Number.EPSILON) * 100) / 100;
+        const split = computeJobPaymentSplit(
+          parsedItemsSum,
+          els.jobCashReceived,
+          els.jobFromAcc,
+          els.jobServices,
+          els.jobToAcc
+        );
+        const fromAccNum = split.fromAcc;
+        const servicesVal = split.services;
+        const toAccVal = split.toAcc;
+        const totalCash = Math.round((servicesVal + toAccVal + Number.EPSILON) * 100) / 100;
 
         const formatShortItemLine = function (line) {
           const clean = String(line || "").trim();
@@ -1516,84 +1544,30 @@
 
       function updatePaymentCalculationPreview() {
         const servicesSum = parseSelectedItemsSum();
-        const cashReceived = parseNum(els.jobCashReceived ? els.jobCashReceived.value : 0);
-        const fromAccVal = parseNum(els.jobFromAcc ? els.jobFromAcc.value : 0);
-
-        if (els.jobServices) {
-          els.jobServices.value = servicesSum > 0 ? String(servicesSum) : "";
-        }
-
-        let toAccVal = 0;
-        if (cashReceived > 0 && fromAccVal === 0) {
-          toAccVal = cashReceived > servicesSum ? Math.round((cashReceived - servicesSum + Number.EPSILON) * 100) / 100 : 0;
-          if (els.jobToAcc) els.jobToAcc.value = String(toAccVal);
-        } else {
-          toAccVal = parseNum(els.jobToAcc ? els.jobToAcc.value : 0);
-        }
+        const split = computeJobPaymentSplit(
+          servicesSum,
+          els.jobCashReceived,
+          els.jobFromAcc,
+          els.jobServices,
+          els.jobToAcc
+        );
 
         if (els.paymentDiffPreview) {
-          if (fromAccVal > 0) {
-            els.paymentDiffPreview.textContent = `Со счёта: ${formatMoney(fromAccVal)} ₽ · На счёт: 0 ₽`;
-          } else if (cashReceived > 0) {
-            els.paymentDiffPreview.textContent = `Взято: ${formatMoney(cashReceived)} ₽ · Услуги: ${formatMoney(servicesSum)} ₽ · На счёт: ${formatMoney(toAccVal)} ₽`;
+          if (split.fromAcc > 0 && split.services > 0) {
+            els.paymentDiffPreview.textContent = `Наличными: ${formatMoney(split.services)} ₽ · Со счёта: ${formatMoney(split.fromAcc)} ₽`;
+          } else if (split.fromAcc > 0) {
+            els.paymentDiffPreview.textContent = `Наличными: 0 ₽ · Со счёта: ${formatMoney(split.fromAcc)} ₽`;
+          } else if (split.toAcc > 0) {
+            els.paymentDiffPreview.textContent = `Наличными: ${formatMoney(split.cashVal)} ₽ (услуги ${formatMoney(split.services)} ₽, на счёт ${formatMoney(split.toAcc)} ₽)`;
+          } else if (split.services > 0) {
+            els.paymentDiffPreview.textContent = `Наличными: ${formatMoney(split.services)} ₽ · Со счёта: 0 ₽`;
           } else {
-            els.paymentDiffPreview.textContent = `Услуги: ${formatMoney(servicesSum)} ₽ · На счёт: ${formatMoney(toAccVal)} ₽`;
+            els.paymentDiffPreview.textContent = "Наличными: 0 ₽ · Со счёта: 0 ₽";
           }
         }
-
-        if (els.btnPayFromAccount) {
-          const accAmount = servicesSum > 0 ? servicesSum : fromAccVal;
-          els.btnPayFromAccount.innerHTML = `<span>💳 Со счёта (${formatMoney(accAmount)} ₽)</span>`;
-        }
       }
 
-      function applyCashPayment() {
-        const servicesSum = parseSelectedItemsSum();
-        const cashReceived = parseNum(els.jobCashReceived ? els.jobCashReceived.value : 0);
-
-        if (servicesSum <= 0 && cashReceived <= 0) {
-          showToast("Сначала выберите услугу или укажите сумму в «Взято ₽»", "warn");
-          return;
-        }
-
-        if (els.jobFromAcc) els.jobFromAcc.value = "";
-
-        if (cashReceived > 0) {
-          const effectiveServices = servicesSum > 0 ? servicesSum : cashReceived;
-          const toAccount = cashReceived > effectiveServices
-            ? Math.round((cashReceived - effectiveServices + Number.EPSILON) * 100) / 100
-            : 0;
-          if (els.jobServices) els.jobServices.value = String(effectiveServices);
-          if (els.jobToAcc) els.jobToAcc.value = String(toAccount);
-          updatePaymentCalculationPreview();
-          showToast(
-            toAccount > 0
-              ? `Наличные: услуги ${formatMoney(effectiveServices)} ₽, на счёт ${formatMoney(toAccount)} ₽`
-              : `Наличные без сдачи: ${formatMoney(effectiveServices)} ₽`,
-            "success"
-          );
-        } else {
-          if (els.jobServices) els.jobServices.value = String(servicesSum);
-          if (els.jobToAcc) els.jobToAcc.value = "0";
-          updatePaymentCalculationPreview();
-          showToast(`Оплата наличными: ${formatMoney(servicesSum)} ₽`, "success");
-        }
-      }
-
-      function applyAccountPayment() {
-        const servicesSum = parseSelectedItemsSum();
-        if (servicesSum <= 0) {
-          showToast("Сначала подтвердите услугу или укажите позицию с суммой", "warn");
-          return;
-        }
-        if (els.jobCashReceived) els.jobCashReceived.value = "";
-        if (els.jobFromAcc) els.jobFromAcc.value = String(servicesSum);
-        if (els.jobServices) els.jobServices.value = "0";
-        if (els.jobToAcc) els.jobToAcc.value = "0";
-        updatePaymentCalculationPreview();
-        showToast(`Оплата со счёта: ${formatMoney(servicesSum)} ₽`, "success");
-      }
-
+      /* Локальное сохранение и загрузка состояния */
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1722,6 +1696,7 @@
         saveState();
       }
 
+      /* Пробег и заправки смены */
       function computeMileage() {
         const startRaw = String(state.shift.startKm || "").trim();
         const endRaw = String(state.shift.endKm || "").trim();
@@ -1814,6 +1789,7 @@
         renderReport();
       }
 
+      /* Подсчёт финансов и сборка текста отчёта */
       function computeFinanceTotals() {
         let fromAccountTotal = 0;
         let servicesCashTotal = 0;
@@ -1898,15 +1874,8 @@
             const srv = parseNum(job.services);
             const toAcc = parseNum(job.toAcc);
             const jobTotal = fromAcc + srv + toAcc;
-            const payParts = [];
-            if (fromAcc > 0) payParts.push(`со счёта ${formatMoney(fromAcc)} ₽`);
-            if (srv > 0) payParts.push(`услуги ${formatMoney(srv)} ₽`);
-            if (toAcc > 0) payParts.push(`на счёт ${formatMoney(toAcc)} ₽`);
-            if (payParts.length > 0) {
-              lines.push(`   • Оплата: ${payParts.join(", ")}`);
-            }
             if (jobTotal > 0) {
-              lines.push(`   • Общая сумма по заявке: ${formatMoney(jobTotal)} ₽`);
+              lines.push(`   • ${formatJobTotalSummary(fromAcc, srv, toAcc)}`);
             }
 
             if (job.time && job.time.trim()) {
@@ -1939,6 +1908,7 @@
         renderReportArchive();
       }
 
+      /* Кольцевой архив отчётов на 15 смен */
       function archiveCurrentShiftReport() {
         const hasShiftData = Boolean(
           (state.shift.date && state.shift.date.trim()) ||
@@ -2067,6 +2037,7 @@
         }
       }
 
+      /* Интеграция с Telegram Bot API и t.me/share/url */
       function parseTelegramTarget(rawInput) {
         const trimmed = String(rawInput || "").trim();
         if (!trimmed) {
@@ -2283,6 +2254,7 @@
         window.open(url, "_blank", "noopener,noreferrer");
       }
 
+      /* Быстрые кнопки услуг и управление выбранными позициями */
       function updateServiceFormula() {
         const services = getServicesList();
         if (!services.some((s) => s.id === state.selectedServiceId)) {
@@ -2381,19 +2353,13 @@
         resizeSelectedItemsBox();
 
         const totalItemsSum = parseSelectedItemsSum();
-        if (els.jobServices) {
-          els.jobServices.value = totalItemsSum > 0 ? String(totalItemsSum) : "";
-        }
-        if (parseNum(els.jobFromAcc ? els.jobFromAcc.value : 0) > 0) {
-          if (els.jobFromAcc) {
-            els.jobFromAcc.value = totalItemsSum > 0 ? String(totalItemsSum) : "";
-          }
-        } else {
-          const cashVal = parseNum(els.jobCashReceived ? els.jobCashReceived.value : 0);
-          if (cashVal > 0 && els.jobToAcc) {
-            els.jobToAcc.value = String(Math.max(0, Math.round((cashVal - totalItemsSum + Number.EPSILON) * 100) / 100));
-          }
-        }
+        computeJobPaymentSplit(
+          totalItemsSum,
+          els.jobCashReceived,
+          els.jobFromAcc,
+          els.jobServices,
+          els.jobToAcc
+        );
 
         updatePaymentCalculationPreview();
         renderServiceSelector();
@@ -2401,6 +2367,7 @@
         showToast(`Убрано: ${serviceName}`, "info");
       }
 
+      /* Настройки услуг и шаблонов */
       function renderServicesSettings() {
         if (!els.servicesListView) return;
         const services = getServicesList();
@@ -2568,6 +2535,7 @@
           .join("");
       }
 
+      /* Форма и список заявок */
       function resetJobForm() {
         state.editingJobId = null;
         if (els.jobForm) els.jobForm.reset();
@@ -2589,8 +2557,8 @@
         if (els.jobFormTitle) els.jobFormTitle.innerHTML = "<span>➕</span><span>Новая заявка</span>";
         if (els.btnSaveJob) {
           els.btnSaveJob.textContent = "✓";
-          els.btnSaveJob.title = "Добавить заявку в список";
-          els.btnSaveJob.setAttribute("aria-label", "Добавить заявку в список");
+          els.btnSaveJob.title = "Сохранить заявку";
+          els.btnSaveJob.setAttribute("aria-label", "Сохранить заявку");
           els.btnSaveJob.classList.add("ml-auto");
         }
         if (els.btnCancelEdit) els.btnCancelEdit.classList.add("hidden");
@@ -2620,10 +2588,12 @@
         if (els.jobCashReceived) {
           const sVal = parseNum(job.services);
           const tVal = parseNum(job.toAcc);
-          els.jobCashReceived.value = tVal > 0 ? String(sVal + tVal) : "";
+          const cashSum = Math.round((sVal + tVal + Number.EPSILON) * 100) / 100;
+          els.jobCashReceived.value = cashSum > 0 ? String(cashSum) : "";
         }
         if (els.jobTime) els.jobTime.value = job.time || "";
         updatePaymentCalculationPreview();
+        renderServiceSelector();
 
         if (els.jobFormTitle) els.jobFormTitle.innerHTML = "<span>✏️</span><span>Редактирование заявки</span>";
         if (els.btnSaveJob) {
@@ -2656,7 +2626,7 @@
           els.jobsListContainer.innerHTML = `
             <div class="bg-white rounded-2xl p-6 border border-dashed border-slate-300 text-center space-y-1">
               <p class="text-sm font-semibold text-slate-600">Заявок пока нет</p>
-              <p class="text-xs text-slate-400">Заполните форму выше и нажмите зелёную галочку</p>
+              <p class="text-xs text-slate-400">Заполните форму выше и нажмите «Добавить заявку»</p>
             </div>
           `;
           return;
@@ -2667,12 +2637,11 @@
             const fromAcc = parseNum(job.fromAcc);
             const srv = parseNum(job.services);
             const toAcc = parseNum(job.toAcc);
-            const total = srv + toAcc;
 
             const badges = [];
-            if (fromAcc > 0) badges.push(`<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-semibold">Со счёта: ${formatMoney(fromAcc)} ₽</span>`);
+            if (fromAcc > 0) badges.push(`<span class="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 font-semibold">Со счёта: ${formatMoney(fromAcc)} ₽</span>`);
             if (srv > 0) badges.push(`<span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">Услуги: ${formatMoney(srv)} ₽</span>`);
-            if (toAcc > 0) badges.push(`<span class="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 font-semibold">На счёт: ${formatMoney(toAcc)} ₽</span>`);
+            if (toAcc > 0) badges.push(`<span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 font-semibold">На счёт: ${formatMoney(toAcc)} ₽</span>`);
 
             const itemsLines = job.selectedItems
               ? job.selectedItems.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
@@ -2722,7 +2691,7 @@
                   <div class="flex items-center gap-1.5 flex-wrap">
                     ${badges.length ? badges.join("") : `<span class="text-slate-400">Без оплаты</span>`}
                   </div>
-                  <span class="font-bold text-slate-900">Итого: ${formatMoney(total)} ₽</span>
+                  <span class="font-bold text-slate-900">${escapeHtml(formatJobTotalSummary(fromAcc, srv, toAcc))}</span>
                 </div>
               </article>
             `;
@@ -2760,12 +2729,14 @@
         renderServiceSelector();
         renderOneHandHelpers();
         renderPresetBuilderPicker();
+        updatePaymentCalculationPreview();
         resizeJobAddressBox();
         resizeSelectedItemsBox();
         resizeJobDescBox();
         resizeMlWarehouseBox();
       }
 
+      /* Удержание кнопки «Новый день» в течение 3 секунд с архивацией отчёта */
       function resetNewDayHoldVisual() {
         if (newDayHoldTimer) {
           clearTimeout(newDayHoldTimer);
@@ -2855,6 +2826,7 @@
         );
       }
 
+      /* Привязка обработчиков событий */
       function bindEvents() {
         if (els.toastClose) {
           els.toastClose.addEventListener("click", () => {
@@ -3034,6 +3006,14 @@
           els.jobSelectedItemsBox.addEventListener("input", () => {
             els.jobSelectedItemsBox.value = normalizeSelectedItemsBoxText(els.jobSelectedItemsBox.value);
             resizeSelectedItemsBox();
+            const totalItemsSum = parseSelectedItemsSum();
+            computeJobPaymentSplit(
+              totalItemsSum,
+              els.jobCashReceived,
+              els.jobFromAcc,
+              els.jobServices,
+              els.jobToAcc
+            );
             updatePaymentCalculationPreview();
             renderServiceSelector();
           });
@@ -3072,17 +3052,8 @@
 
         if (els.jobCashReceived) {
           els.jobCashReceived.addEventListener("input", () => {
-            if (els.jobFromAcc) els.jobFromAcc.value = "";
             updatePaymentCalculationPreview();
           });
-        }
-
-        if (els.btnPayCash) {
-          els.btnPayCash.addEventListener("click", applyCashPayment);
-        }
-
-        if (els.btnPayFromAccount) {
-          els.btnPayFromAccount.addEventListener("click", applyAccountPayment);
         }
 
         if (els.btnNowTime) {
@@ -3121,29 +3092,25 @@
               ? normalizeSelectedItemsBoxText(els.jobSelectedItemsBox.value)
               : "";
             const parsedItemsSum = parseSelectedItemsSum();
-            const cashReceived = parseNum(els.jobCashReceived ? els.jobCashReceived.value : 0);
-            const fromAccNum = parseNum(els.jobFromAcc ? els.jobFromAcc.value : 0);
-
-            let servicesVal = els.jobServices ? els.jobServices.value.trim() : "";
-            let toAccVal = els.jobToAcc ? els.jobToAcc.value.trim() : "";
-
-            if (fromAccNum === 0) {
-              if (parsedItemsSum > 0) servicesVal = String(parsedItemsSum);
-              if (cashReceived > 0) {
-                const effSrv = parsedItemsSum > 0 ? parsedItemsSum : cashReceived;
-                servicesVal = String(effSrv);
-                toAccVal = String(cashReceived > effSrv ? Math.round((cashReceived - effSrv + Number.EPSILON) * 100) / 100 : 0);
-              }
-            }
+            const split = computeJobPaymentSplit(
+              parsedItemsSum,
+              els.jobCashReceived,
+              els.jobFromAcc,
+              els.jobServices,
+              els.jobToAcc
+            );
+            const fromAccNum = split.fromAcc;
+            const servicesVal = split.services;
+            const toAccVal = split.toAcc;
 
             const jobPayload = {
               id: state.editingJobId || `job_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
               address,
               description: els.jobDesc ? els.jobDesc.value.trim() : "",
               selectedItems: selectedItemsText,
-              fromAcc: els.jobFromAcc ? els.jobFromAcc.value.trim() : "",
-              services: servicesVal,
-              toAcc: toAccVal,
+              fromAcc: fromAccNum > 0 ? String(fromAccNum) : "",
+              services: servicesVal > 0 ? String(servicesVal) : "",
+              toAcc: toAccVal > 0 ? String(toAccVal) : "",
               time: els.jobTime ? els.jobTime.value.trim() : ""
             };
 

@@ -361,7 +361,7 @@
             <input type="hidden" id="jobToAcc" value="" />
           </div>
 
-          <!-- Складской отчёт ML -->
+          <!-- Складской отчёт ML (сохраняется индивидуально для каждой заявки) -->
           <div class="bg-slate-50/90 border border-slate-200/90 rounded-2xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <label for="mlWarehouseBox" class="text-xs font-bold text-slate-700 leading-tight">
@@ -566,7 +566,7 @@
           <p id="botStatusHint" class="text-[11px] text-slate-500 break-words"></p>
         </div>
 
-        <!-- Управление услугами и ценами -->
+        <!-- Управление услугами, единицами измерения и ценами -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-3.5">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-bold text-slate-800">⚙️ Настройки услуг, расходников и цен</h2>
@@ -579,23 +579,33 @@
             </button>
           </div>
 
-          <form id="addServiceForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+          <form id="addServiceForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1">
             <input
               type="text"
               id="newServiceName"
               placeholder="Название услуги или расходника"
-              class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-xs sm:text-sm"
+              class="sm:col-span-6 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-xs sm:text-sm"
             />
-            <div class="flex gap-2">
-              <input
-                type="number"
-                inputmode="numeric"
-                min="0"
-                step="any"
-                id="newServicePrice"
-                placeholder="Цена ₽"
-                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-xs sm:text-sm"
-              />
+            <input
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="any"
+              id="newServicePrice"
+              placeholder="Цена ₽"
+              class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-xs sm:text-sm"
+            />
+            <div class="sm:col-span-3 flex gap-2">
+              <select
+                id="newServiceUnit"
+                aria-label="Единица измерения"
+                class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-xs sm:text-sm font-semibold text-slate-800"
+              >
+                <option value="">—</option>
+                <option value="м">м</option>
+                <option value="шт">шт</option>
+                <option value="уп">уп</option>
+              </select>
               <button
                 type="submit"
                 class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0 transition"
@@ -668,12 +678,13 @@
       const STORAGE_KEY = "pmh_full_project_state_v2";
       const MAX_ARCHIVED_REPORTS = 15;
       const NEW_DAY_HOLD_MS = 3000;
+      const ALLOWED_UNITS = ["м", "шт", "уп"];
 
       const DEFAULT_SERVICES = [
-        { id: "srv_iptv", name: "Настройка iptv", price: 180 },
-        { id: "srv_call", name: "Вызов", price: 180 },
-        { id: "srv_fttx", name: "фттх сталь", price: 8 },
-        { id: "srv_bp12v", name: "Компенсация БП 12v", price: 250 }
+        { id: "srv_iptv", name: "Настройка iptv", price: 180, unit: "" },
+        { id: "srv_call", name: "Вызов", price: 180, unit: "" },
+        { id: "srv_fttx", name: "фттх сталь", price: 8, unit: "м" },
+        { id: "srv_bp12v", name: "Компенсация БП 12v", price: 250, unit: "шт" }
       ];
 
       const DEFAULT_JOB_PRESETS = [
@@ -696,6 +707,11 @@
           comment: "Прокладка кабеля"
         }
       ];
+
+      function normalizeUnit(unitVal) {
+        const clean = String(unitVal || "").trim();
+        return ALLOWED_UNITS.includes(clean) ? clean : "";
+      }
 
       function createDefaultState() {
         return {
@@ -812,6 +828,7 @@
         addServiceForm: document.getElementById("addServiceForm"),
         newServiceName: document.getElementById("newServiceName"),
         newServicePrice: document.getElementById("newServicePrice"),
+        newServiceUnit: document.getElementById("newServiceUnit"),
         servicesListView: document.getElementById("servicesListView"),
         btnResetDefaultServices: document.getElementById("btnResetDefaultServices"),
         addPresetForm: document.getElementById("addPresetForm"),
@@ -903,7 +920,7 @@
         return state.presets;
       }
 
-      /* Разбор строк услуг/расходников и расчёт сплита оплаты (наличные / со счёта / на счёт) */
+      /* Разбор строк услуг/расходников с учётом единицы измерения (м / шт / уп) */
       function parseServiceLineItem(line) {
         const clean = String(line || "").trim();
         if (!clean) return null;
@@ -911,20 +928,22 @@
         const matchWithPrice = clean.match(/^[-+]?\d+(?:[.,]\d+)?\s*₽\s*[—–-]\s*(.+)$/);
         const rawLabel = matchWithPrice ? matchWithPrice[1].trim() : clean;
 
-        const qtyMatch = rawLabel.match(/^(.*?)\s*[×x*]\s*(\d+(?:[.,]\d+)?)\s*$/i);
+        const qtyMatch = rawLabel.match(/^(.*?)\s*[×x*]\s*(\d+(?:[.,]\d+)?)(?:\s*(м|шт|уп))?\s*$/i);
         if (qtyMatch) {
           const name = qtyMatch[1].trim();
           const qty = parseNum(qtyMatch[2]) || 1;
           const srv = getServicesList().find((s) => String(s.name || "").trim().toLowerCase() === name.toLowerCase());
+          const unit = normalizeUnit(qtyMatch[3] || (srv && srv.unit) || "");
           const unitPrice = srv ? parseNum(srv.price) : 0;
           const totalPrice = Math.round((unitPrice * qty + Number.EPSILON) * 100) / 100;
-          return { name, qty, totalPrice };
+          return { name, qty, unit, totalPrice };
         }
 
         const srv = getServicesList().find((s) => String(s.name || "").trim().toLowerCase() === rawLabel.toLowerCase());
         return {
           name: rawLabel,
           qty: 1,
+          unit: srv ? normalizeUnit(srv.unit) : "",
           totalPrice: srv ? parseNum(srv.price) : 0
         };
       }
@@ -950,8 +969,8 @@
 
       function syncPresetsWithServices() {
         const services = getServicesList();
-        const priceByName = new Map(
-          services.map((s) => [String(s.name || "").trim().toLowerCase(), parseNum(s.price)])
+        const byName = new Map(
+          services.map((s) => [String(s.name || "").trim().toLowerCase(), s])
         );
 
         let changed = false;
@@ -969,9 +988,10 @@
               if (fallbackMatch) totalPresetSum += parseNum(fallbackMatch[1]);
               return line;
             }
-            const unitPrice = priceByName.get(parsed.name.toLowerCase());
-            if (typeof unitPrice === "number" && Number.isFinite(unitPrice)) {
+            const srv = byName.get(parsed.name.toLowerCase());
+            if (srv) {
               matchedAnyService = true;
+              const unitPrice = parseNum(srv.price);
               const lineSum = Math.round((unitPrice * parsed.qty + Number.EPSILON) * 100) / 100;
               totalPresetSum += lineSum;
               const qtySuffix = parsed.qty !== 1 ? ` × ${formatMoney(parsed.qty)}` : "";
@@ -1267,6 +1287,7 @@
             const qty = entry ? entry.qty : 0;
             const isPicked = qty > 0;
             const isActive = srv.id === presetBuilderServiceId;
+            const unitSuffix = srv.unit ? ` / ${srv.unit}` : "";
 
             let cls = "bg-white hover:bg-blue-50 text-slate-800 border-slate-200";
             if (isPicked) {
@@ -1286,7 +1307,7 @@
                     title="Уменьшить количество"
                     class="preset-dec-btn w-6 h-6 rounded-md ${isActive ? "bg-white/25 hover:bg-white/35 text-white" : "bg-white hover:bg-slate-100 text-slate-800 border border-slate-300"} text-xs font-extrabold leading-none flex items-center justify-center active:scale-90 transition"
                   >−</button>
-                  <span class="px-1 text-[11px] font-extrabold tabular-nums">×${formatMoney(qty)}</span>
+                  <span class="px-1 text-[11px] font-extrabold tabular-nums">×${formatMoney(qty)}${srv.unit ? ` ${escapeHtml(srv.unit)}` : ""}</span>
                   <button
                     type="button"
                     data-preset-inc-id="${escapeHtml(srv.id)}"
@@ -1310,7 +1331,7 @@
                   data-preset-srv-id="${escapeHtml(srv.id)}"
                   class="preset-quick-srv-btn py-1.5 ${isPicked ? "pl-2.5 pr-1" : "px-2.5"} text-xs font-semibold active:scale-95 inline-flex items-center"
                 >
-                  <span>+ ${escapeHtml(srv.name)} · ${formatMoney(srv.price)} ₽</span>
+                  <span>+ ${escapeHtml(srv.name)} · ${formatMoney(srv.price)} ₽${escapeHtml(unitSuffix)}</span>
                 </button>${controlsHtml}
               </div>
             `;
@@ -1373,7 +1394,7 @@
         showToast(`Применён шаблон: ${preset.label}`, "success");
       }
 
-      /* Настройка PWA-манифеста и автономной векторной иконки без битых внешних файлов */
+      /* Настройка PWA-манифеста и автономной иконки */
       function isStandalonePwaMode() {
         try {
           return Boolean(
@@ -1484,6 +1505,7 @@
         }
       }
 
+      /* Формирование складского отчёта ML с блоком «Касса:» и единицами измерения (м, шт, уп) */
       function buildMlWarehouseText() {
         const rawMaterials = els.mlWarehouseBox ? els.mlWarehouseBox.value.trim() : "";
         const address = els.jobAddress ? els.jobAddress.value.trim() : "";
@@ -1501,41 +1523,58 @@
         const toAccVal = split.toAcc;
         const totalCash = Math.round((servicesVal + toAccVal + Number.EPSILON) * 100) / 100;
 
-        const formatShortItemLine = function (line) {
-          const clean = String(line || "").trim();
-          if (!clean) return "";
-          const match = clean.match(/^\s*([-+]?\d+(?:[.,]\d+)?)\s*₽\s*[—–-]\s*(.+)$/);
-          if (match) {
-            return `${formatMoney(parseNum(match[1]))}р (${match[2].trim()})`;
-          }
-          return clean.replace(/(\d+(?:[.,]\d+)?)\s*₽/g, function (_, numStr) {
-            return `${formatMoney(parseNum(numStr))}р`;
-          });
-        };
-
         const blocks = [];
         if (address) blocks.push(address);
         if (rawMaterials) blocks.push(rawMaterials);
 
-        const financeLines = [];
-        if (selectedItemsText) {
-          selectedItemsText
-            .split(/\r?\n/)
-            .map((line) => line.trim())
-            .filter(Boolean)
-            .forEach((line) => {
-              const formatted = formatShortItemLine(line);
-              if (formatted) financeLines.push(formatted);
-            });
-        } else if (servicesVal > 0) {
-          financeLines.push(`${formatMoney(servicesVal)}р (услуги)`);
+        const cashLines = [];
+        const hasAnyMoney = servicesVal > 0 || toAccVal > 0 || fromAccNum > 0;
+        const hasItems = Boolean(selectedItemsText);
+
+        if (hasItems || hasAnyMoney) {
+          cashLines.push("Касса:");
+
+          if (hasItems) {
+            selectedItemsText
+              .split(/\r?\n/)
+              .map((line) => line.trim())
+              .filter(Boolean)
+              .forEach((line) => {
+                const parsed = parseServiceLineItem(line);
+                if (!parsed || !parsed.name) {
+                  cashLines.push(`• ${line}`);
+                  return;
+                }
+                const unitPrice = parsed.qty > 0
+                  ? Math.round((parsed.totalPrice / parsed.qty + Number.EPSILON) * 100) / 100
+                  : parsed.totalPrice;
+                const cleanUnit = normalizeUnit(parsed.unit);
+                const unitSuffix = cleanUnit ? ` ${cleanUnit}` : "";
+                if (cleanUnit) {
+                  cashLines.push(
+                    `• ${parsed.name} — ${formatMoney(unitPrice)} ₽ × ${formatMoney(parsed.qty)}${unitSuffix} = ${formatMoney(parsed.totalPrice)} ₽`
+                  );
+                } else if (parsed.qty > 1) {
+                  cashLines.push(
+                    `• ${parsed.name} — ${formatMoney(unitPrice)} ₽ × ${formatMoney(parsed.qty)} = ${formatMoney(parsed.totalPrice)} ₽`
+                  );
+                } else {
+                  cashLines.push(`• ${parsed.name} — ${formatMoney(parsed.totalPrice)} ₽`);
+                }
+              });
+          }
+
+          if (servicesVal > 0) cashLines.push(`• Услуги всего: ${formatMoney(servicesVal)} ₽`);
+          if (toAccVal > 0) cashLines.push(`• На счёт: ${formatMoney(toAccVal)} ₽`);
+          if (fromAccNum > 0) cashLines.push(`• Со счёта: ${formatMoney(fromAccNum)} ₽`);
+          if (totalCash > 0) {
+            cashLines.push(`• Итого наличными: ${formatMoney(totalCash)} ₽`);
+          } else if (fromAccNum > 0 && totalCash === 0) {
+            cashLines.push(`• Итого: ${formatMoney(fromAccNum)} ₽ (со счёта)`);
+          }
         }
 
-        if (fromAccNum > 0) financeLines.push(`${formatMoney(fromAccNum)}р (со счёта)`);
-        if (toAccVal > 0) financeLines.push(`${formatMoney(toAccVal)}р (на счёт)`);
-
-        if (financeLines.length > 0) blocks.push(financeLines.join("\n"));
-        if (totalCash > 0 && fromAccNum === 0) blocks.push(`${formatMoney(totalCash)}р (наличными)`);
+        if (cashLines.length > 0) blocks.push(cashLines.join("\n"));
 
         return blocks.join("\n\n").trim();
       }
@@ -1585,7 +1624,8 @@
             ? parsed.services.map((s, idx) => ({
                 id: String(s.id || `srv_${idx}_${Date.now()}`),
                 name: String(s.name || "Услуга").trim() || "Услуга",
-                price: Math.max(0, parseNum(s.price))
+                price: Math.max(0, parseNum(s.price)),
+                unit: normalizeUnit(s.unit)
               }))
             : def.services;
 
@@ -1689,6 +1729,7 @@
           resizeJobAddressBox();
           resizeSelectedItemsBox();
           resizeJobDescBox();
+          resizeMlWarehouseBox();
         }
 
         saveState();
@@ -1858,13 +1899,38 @@
               lines.push(`   • Что сделано: ${job.description.trim()}`);
             }
             if (job.selectedItems && job.selectedItems.trim()) {
-              lines.push("   • Позиции:");
+              lines.push("   • Касса:");
               job.selectedItems
                 .split(/\r?\n/)
                 .map((l) => l.trim())
                 .filter(Boolean)
                 .forEach((itemLine) => {
-                  lines.push(`     - ${itemLine}`);
+                  const parsed = parseServiceLineItem(itemLine);
+                  if (!parsed || !parsed.name) {
+                    lines.push(`     - ${itemLine}`);
+                    return;
+                  }
+                  const srv = getServicesList().find(
+                    (s) => String(s.name || "").trim().toLowerCase() === parsed.name.trim().toLowerCase()
+                  );
+                  const unitPrice = srv
+                    ? parseNum(srv.price)
+                    : (parsed.qty > 0
+                        ? Math.round((parsed.totalPrice / parsed.qty + Number.EPSILON) * 100) / 100
+                        : parsed.totalPrice);
+                  const lineTotal = Math.round((unitPrice * parsed.qty + Number.EPSILON) * 100) / 100;
+                  const cleanUnit = normalizeUnit(parsed.unit || (srv && srv.unit) || "");
+                  if (cleanUnit) {
+                    lines.push(
+                      `     - ${parsed.name} — ${formatMoney(unitPrice)} ₽ × ${formatMoney(parsed.qty)} ${cleanUnit} = ${formatMoney(lineTotal)} ₽`
+                    );
+                  } else if (parsed.qty > 1) {
+                    lines.push(
+                      `     - ${parsed.name} — ${formatMoney(unitPrice)} ₽ × ${formatMoney(parsed.qty)} = ${formatMoney(lineTotal)} ₽`
+                    );
+                  } else {
+                    lines.push(`     - ${parsed.name} — ${formatMoney(lineTotal)} ₽`);
+                  }
                 });
             }
 
@@ -2275,6 +2341,7 @@
               const srvKey = String(srv.name || "").trim().toLowerCase();
               const addedQty = selectedQtyMap.get(srvKey) || 0;
               const isInJob = addedQty > 0;
+              const unitSuffix = srv.unit ? ` / ${srv.unit}` : "";
 
               let btnStyleClass = "bg-white hover:bg-blue-50 text-slate-800 border-slate-200";
               if (isInJob) {
@@ -2286,43 +2353,43 @@
               }
 
               const controlsHtml = isInJob
-              ? `
-                <span class="inline-flex items-center gap-1 ml-1.5">
-                  <button
-                    type="button"
-                    data-job-srv-dec-id="${escapeHtml(srv.id)}"
-                    title="Уменьшить количество"
-                    class="job-srv-dec-btn w-6 h-6 rounded-md ${isSelected ? "bg-white/25 hover:bg-white/35 text-white" : "bg-white hover:bg-slate-100 text-slate-800 border border-slate-300"} text-xs font-extrabold leading-none flex items-center justify-center active:scale-90 transition"
-                  >−</button>
-                  <span class="px-1 text-[11px] font-extrabold tabular-nums">×${formatMoney(addedQty)}</span>
-                  <button
-                    type="button"
-                    data-job-srv-inc-id="${escapeHtml(srv.id)}"
-                    title="Увеличить количество"
-                    class="job-srv-inc-btn w-6 h-6 rounded-md ${isSelected ? "bg-white/25 hover:bg-white/35 text-white" : "bg-white hover:bg-slate-100 text-slate-800 border border-slate-300"} text-xs font-extrabold leading-none flex items-center justify-center active:scale-90 transition"
-                  >+</button>
-                  <button
-                    type="button"
-                    data-cancel-service-name="${escapeHtml(srv.name)}"
-                    title="Убрать услугу «${escapeHtml(srv.name)}» из заявки"
-                    aria-label="Убрать услугу ${escapeHtml(srv.name)}"
-                    class="cancel-srv-btn w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-700 active:scale-90 text-white text-[11px] font-extrabold leading-none flex items-center justify-center shrink-0 transition"
-                  >✕</button>
-                </span>
-              `
-              : "";
+                ? `
+                  <span class="inline-flex items-center gap-1 ml-1.5">
+                    <button
+                      type="button"
+                      data-job-srv-dec-id="${escapeHtml(srv.id)}"
+                      title="Уменьшить количество"
+                      class="job-srv-dec-btn w-6 h-6 rounded-md ${isSelected ? "bg-white/25 hover:bg-white/35 text-white" : "bg-white hover:bg-slate-100 text-slate-800 border border-slate-300"} text-xs font-extrabold leading-none flex items-center justify-center active:scale-90 transition"
+                    >−</button>
+                    <span class="px-1 text-[11px] font-extrabold tabular-nums">×${formatMoney(addedQty)}${srv.unit ? ` ${escapeHtml(srv.unit)}` : ""}</span>
+                    <button
+                      type="button"
+                      data-job-srv-inc-id="${escapeHtml(srv.id)}"
+                      title="Увеличить количество"
+                      class="job-srv-inc-btn w-6 h-6 rounded-md ${isSelected ? "bg-white/25 hover:bg-white/35 text-white" : "bg-white hover:bg-slate-100 text-slate-800 border border-slate-300"} text-xs font-extrabold leading-none flex items-center justify-center active:scale-90 transition"
+                    >+</button>
+                    <button
+                      type="button"
+                      data-cancel-service-name="${escapeHtml(srv.name)}"
+                      title="Убрать услугу «${escapeHtml(srv.name)}» из заявки"
+                      aria-label="Убрать услугу ${escapeHtml(srv.name)}"
+                      class="cancel-srv-btn w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-700 active:scale-90 text-white text-[11px] font-extrabold leading-none flex items-center justify-center shrink-0 transition"
+                    >✕</button>
+                  </span>
+                `
+                : "";
 
-            return `
-              <div class="inline-flex items-center rounded-xl border transition ${btnStyleClass} ${isInJob ? "pr-1" : ""}">
-                <button
-                  type="button"
-                  data-service-id="${escapeHtml(srv.id)}"
-                  class="quick-srv-btn py-1.5 ${isInJob ? "pl-2.5 pr-1" : "px-2.5"} text-xs font-semibold active:scale-95 inline-flex items-center"
-                >
-                  <span>+ ${escapeHtml(srv.name)} · ${formatMoney(srv.price)} ₽</span>
-                </button>${controlsHtml}
-              </div>
-            `;
+              return `
+                <div class="inline-flex items-center rounded-xl border transition ${btnStyleClass} ${isInJob ? "pr-1" : ""}">
+                  <button
+                    type="button"
+                    data-service-id="${escapeHtml(srv.id)}"
+                    class="quick-srv-btn py-1.5 ${isInJob ? "pl-2.5 pr-1" : "px-2.5"} text-xs font-semibold active:scale-95 inline-flex items-center"
+                  >
+                    <span>+ ${escapeHtml(srv.name)} · ${formatMoney(srv.price)} ₽${escapeHtml(unitSuffix)}</span>
+                  </button>${controlsHtml}
+                </div>
+              `;
             })
             .join("");
         }
@@ -2365,7 +2432,7 @@
         showToast(`Услуга «${serviceName}» убрана`, "info");
       }
 
-      /* Настройки услуг, расходников и шаблонов заявок */
+      /* Настройки услуг, единиц измерения и шаблонов заявок */
       function renderServicesSettings() {
         if (!els.servicesListView) return;
         const services = getServicesList();
@@ -2373,6 +2440,7 @@
         els.servicesListView.innerHTML = services
           .map((srv) => {
             const isEditing = editingServiceId === srv.id;
+            const currentUnit = normalizeUnit(srv.unit);
             if (isEditing) {
               return `
                 <li class="py-2.5 flex flex-col sm:flex-row sm:items-center gap-2">
@@ -2392,6 +2460,16 @@
                       value="${escapeHtml(srv.price)}"
                       class="w-24 px-2.5 py-1.5 rounded-lg border border-blue-400 bg-white text-xs font-semibold focus:outline-none"
                     />
+                    <select
+                      data-edit-srv-unit="${escapeHtml(srv.id)}"
+                      aria-label="Единица измерения"
+                      class="px-2 py-1.5 rounded-lg border border-blue-400 bg-white text-xs font-semibold focus:outline-none"
+                    >
+                      <option value="" ${currentUnit === "" ? "selected" : ""}>—</option>
+                      <option value="м" ${currentUnit === "м" ? "selected" : ""}>м</option>
+                      <option value="шт" ${currentUnit === "шт" ? "selected" : ""}>шт</option>
+                      <option value="уп" ${currentUnit === "уп" ? "selected" : ""}>уп</option>
+                    </select>
                     <button
                       type="button"
                       data-save-srv-id="${escapeHtml(srv.id)}"
@@ -2411,11 +2489,12 @@
               `;
             }
 
+            const unitMeta = currentUnit ? ` · ед.: ${escapeHtml(currentUnit)}` : "";
             return `
               <li class="py-2 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <p class="font-semibold text-slate-800 truncate">${escapeHtml(srv.name)}</p>
-                  <p class="text-[11px] text-slate-500 font-medium">${formatMoney(srv.price)} ₽</p>
+                  <p class="text-[11px] text-slate-500 font-medium">${formatMoney(srv.price)} ₽${unitMeta}</p>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button
@@ -2529,7 +2608,7 @@
           .join("");
       }
 
-      /* Форма и список заявок */
+      /* Форма и список заявок (включая сохранение поля «ML отчеты склад» в каждой заявке) */
       function resetJobForm() {
         state.editingJobId = null;
         if (els.jobForm) els.jobForm.reset();
@@ -2543,6 +2622,10 @@
           resizeSelectedItemsBox();
         }
         if (els.jobDesc) resizeJobDescBox();
+        if (els.mlWarehouseBox) {
+          els.mlWarehouseBox.value = "";
+          resizeMlWarehouseBox();
+        }
         state.serviceQty = 1;
         updateServiceFormula();
         updatePaymentCalculationPreview();
@@ -2584,6 +2667,10 @@
           const tVal = parseNum(job.toAcc);
           const cashSum = Math.round((sVal + tVal + Number.EPSILON) * 100) / 100;
           els.jobCashReceived.value = cashSum > 0 ? String(cashSum) : "";
+        }
+        if (els.mlWarehouseBox) {
+          els.mlWarehouseBox.value = job.mlWarehouse || "";
+          resizeMlWarehouseBox();
         }
         if (els.jobTime) els.jobTime.value = job.time || "";
         updatePaymentCalculationPreview();
@@ -3132,6 +3219,7 @@
               fromAcc: fromAccNum > 0 ? String(fromAccNum) : "",
               services: servicesVal > 0 ? String(servicesVal) : "",
               toAcc: toAccVal > 0 ? String(toAccVal) : "",
+              mlWarehouse: els.mlWarehouseBox ? els.mlWarehouseBox.value.trim() : "",
               time: els.jobTime ? els.jobTime.value.trim() : ""
             };
 
@@ -3260,6 +3348,7 @@
             e.preventDefault();
             const name = els.newServiceName ? els.newServiceName.value.trim() : "";
             const price = parseNum(els.newServicePrice ? els.newServicePrice.value : 0);
+            const unit = normalizeUnit(els.newServiceUnit ? els.newServiceUnit.value : "");
             if (!name) {
               showToast("Введите название услуги или расходника", "warn");
               if (els.newServiceName) els.newServiceName.focus();
@@ -3268,13 +3357,15 @@
             const newItem = {
               id: `srv_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
               name,
-              price: Math.max(0, price)
+              price: Math.max(0, price),
+              unit
             };
             state.services.push(newItem);
             state.selectedServiceId = newItem.id;
             presetBuilderServiceId = newItem.id;
             if (els.newServiceName) els.newServiceName.value = "";
             if (els.newServicePrice) els.newServicePrice.value = "";
+            if (els.newServiceUnit) els.newServiceUnit.value = "";
             syncPresetsWithServices();
             saveState();
             renderServicesSettings();
@@ -3324,14 +3415,16 @@
               const srvId = saveBtn.dataset.saveSrvId;
               const nameInput = els.servicesListView.querySelector(`[data-edit-srv-name="${CSS.escape(srvId)}"]`);
               const priceInput = els.servicesListView.querySelector(`[data-edit-srv-price="${CSS.escape(srvId)}"]`);
+              const unitSelect = els.servicesListView.querySelector(`[data-edit-srv-unit="${CSS.escape(srvId)}"]`);
               const nextName = nameInput ? nameInput.value.trim() : "";
               const nextPrice = Math.max(0, parseNum(priceInput ? priceInput.value : 0));
+              const nextUnit = normalizeUnit(unitSelect ? unitSelect.value : "");
               if (!nextName) {
                 showToast("Название не может быть пустым", "warn");
                 return;
               }
               state.services = getServicesList().map((s) =>
-                s.id === srvId ? { ...s, name: nextName, price: nextPrice } : s
+                s.id === srvId ? { ...s, name: nextName, price: nextPrice, unit: nextUnit } : s
               );
               editingServiceId = null;
               syncPresetsWithServices();

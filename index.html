@@ -383,6 +383,77 @@
               class="auto-expand w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:bg-white focus:border-blue-500 focus:outline-none text-xs sm:text-sm leading-relaxed text-slate-800 resize-none"
             ></textarea>
 
+            <!-- Мини-конструктор склада с интерактивными чипами (кабель, коннекторы, оборудование) -->
+            <div class="space-y-2">
+              <div id="mlSnippetsBar" class="flex flex-wrap items-center gap-1.5"></div>
+
+              <!-- Панель быстрого ввода серийника / метража с цифровой клавиатурой -->
+              <div id="mlChipInputRow" class="hidden flex items-center gap-1.5 bg-blue-50/90 border border-blue-200 rounded-xl p-1.5">
+                <span id="mlChipInputPrefix" class="text-xs font-bold text-blue-900 pl-1.5 shrink-0"></span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  id="mlChipValueInput"
+                  placeholder="цифры..."
+                  class="flex-1 min-w-0 px-2.5 py-1 rounded-lg border border-blue-300 bg-white focus:outline-none text-xs font-semibold text-slate-900 tabular-nums"
+                />
+                <button
+                  type="button"
+                  id="btnConfirmMlChipValue"
+                  aria-label="Вставить"
+                  class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold transition shrink-0"
+                >
+                  ✓
+                </button>
+                <button
+                  type="button"
+                  id="btnCancelMlChipValue"
+                  aria-label="Отменить"
+                  class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-600 border border-slate-200 text-xs font-bold transition shrink-0"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <!-- Добавление своего чипа в конструктор -->
+              <div id="mlAddSnippetRow" class="hidden space-y-1.5 bg-slate-100/90 border border-slate-200 rounded-xl p-2">
+                <div class="flex items-center gap-1.5">
+                  <select
+                    id="mlNewChipType"
+                    aria-label="Тип чипа"
+                    class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none text-xs font-semibold text-slate-700 shrink-0"
+                  >
+                    <option value="serial">Оборуд. (цифры)</option>
+                    <option value="cable">Кабель (метры)</option>
+                    <option value="connector">Коннектор (шт)</option>
+                    <option value="text">Текст</option>
+                  </select>
+                  <input
+                    type="text"
+                    id="mlNewSnippetInput"
+                    placeholder="Напр. RV6688_ или фттх мн"
+                    class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-blue-400 bg-white focus:outline-none text-xs text-slate-800"
+                  />
+                </div>
+                <div class="flex items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    id="btnCancelAddMlSnippet"
+                    class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition"
+                  >
+                    Отмена
+                  </button>
+                  <button
+                    type="button"
+                    id="btnConfirmAddMlSnippet"
+                    class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+                  >
+                    Добавить чип
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <button
               type="button"
               id="btnSendMlWarehouse"
@@ -708,6 +779,48 @@
         }
       ];
 
+      const DEFAULT_ML_SNIPPETS = [
+        { id: "ml_fttx_mn", type: "cable", label: "фттх мн", step: 5, defaultQty: 15 },
+        { id: "ml_fttx_steel", type: "cable", label: "фттх сталь", step: 10, defaultQty: 20 },
+        { id: "ml_conn_blue", type: "connector", label: "синий scsc" },
+        { id: "ml_conn_green", type: "connector", label: "зеленый scsc" },
+        { id: "ml_rv6688", type: "serial", label: "RV6688_" },
+        { id: "ml_alcatel", type: "serial", label: "onu Alcatel_" }
+      ];
+
+      function normalizeMlChips(rawList) {
+        if (!Array.isArray(rawList)) {
+          return DEFAULT_ML_SNIPPETS.map((c) => ({ ...c }));
+        }
+        return rawList
+          .map((item, idx) => {
+            if (typeof item === "string") {
+              const text = item.trim();
+              if (!text) return null;
+              if (/^\d+\/\d+\s+/.test(text)) {
+                return { id: `ml_chip_${idx}`, type: "connector", label: text.replace(/^\d+\/\d+\s+/, "").trim() };
+              }
+              if (/_$/.test(text)) {
+                return { id: `ml_chip_${idx}`, type: "serial", label: text };
+              }
+              return { id: `ml_chip_${idx}`, type: "text", label: text };
+            }
+            if (!item || typeof item !== "object") return null;
+            const label = String(item.label || "").trim();
+            if (!label) return null;
+            const allowedTypes = ["cable", "connector", "serial", "text"];
+            const type = allowedTypes.includes(item.type) ? item.type : "text";
+            return {
+              id: String(item.id || `ml_chip_${idx}_${Date.now()}`),
+              type,
+              label,
+              step: Math.max(1, parseInt(item.step, 10) || 5),
+              defaultQty: Math.max(1, parseInt(item.defaultQty, 10) || 10)
+            };
+          })
+          .filter(Boolean);
+      }
+
       function normalizeUnit(unitVal) {
         const clean = String(unitVal || "").trim();
         return ALLOWED_UNITS.includes(clean) ? clean : "";
@@ -721,6 +834,7 @@
           editingJobId: null,
           services: DEFAULT_SERVICES.map((s) => ({ ...s })),
           presets: DEFAULT_JOB_PRESETS.map((p) => ({ ...p, items: [...p.items] })),
+          mlSnippets: DEFAULT_ML_SNIPPETS.map((c) => ({ ...c })),
           bot: {
             token: "",
             chatId: "",
@@ -752,12 +866,14 @@
       let editingPresetId = null;
       let presetBuilderServiceId = null;
       let expandedArchiveId = null;
+      let showAllQuickServices = false;
       let newDayHoldTimer = null;
       let newDayRafId = null;
       let newDayHoldStart = 0;
       let newDayTriggered = false;
       let deferredInstallPrompt = null;
       let draftPresetEntries = [];
+      let activeMlChipInput = null;
 
       const els = {
         headerTodayBadge: document.getElementById("headerTodayBadge"),
@@ -805,6 +921,17 @@
         jobServices: document.getElementById("jobServices"),
         jobToAcc: document.getElementById("jobToAcc"),
         mlWarehouseBox: document.getElementById("mlWarehouseBox"),
+        mlSnippetsBar: document.getElementById("mlSnippetsBar"),
+        mlChipInputRow: document.getElementById("mlChipInputRow"),
+        mlChipInputPrefix: document.getElementById("mlChipInputPrefix"),
+        mlChipValueInput: document.getElementById("mlChipValueInput"),
+        btnConfirmMlChipValue: document.getElementById("btnConfirmMlChipValue"),
+        btnCancelMlChipValue: document.getElementById("btnCancelMlChipValue"),
+        mlAddSnippetRow: document.getElementById("mlAddSnippetRow"),
+        mlNewChipType: document.getElementById("mlNewChipType"),
+        mlNewSnippetInput: document.getElementById("mlNewSnippetInput"),
+        btnConfirmAddMlSnippet: document.getElementById("btnConfirmAddMlSnippet"),
+        btnCancelAddMlSnippet: document.getElementById("btnCancelAddMlSnippet"),
         btnClearMlWarehouse: document.getElementById("btnClearMlWarehouse"),
         btnSendMlWarehouse: document.getElementById("btnSendMlWarehouse"),
         jobTime: document.getElementById("jobTime"),
@@ -918,6 +1045,396 @@
           state.presets = DEFAULT_JOB_PRESETS.map((p) => ({ ...p, items: [...p.items] }));
         }
         return state.presets;
+      }
+
+      function getMlSnippetsList() {
+        if (!Array.isArray(state.mlSnippets)) {
+          state.mlSnippets = DEFAULT_ML_SNIPPETS.map((c) => ({ ...c }));
+        }
+        return state.mlSnippets;
+      }
+
+      function escapeRegExp(str) {
+        return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }
+
+      function getMlWarehouseLines() {
+        if (!els.mlWarehouseBox) return [];
+        return String(els.mlWarehouseBox.value || "")
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+      }
+
+      function setMlWarehouseLines(lines) {
+        if (!els.mlWarehouseBox) return;
+        els.mlWarehouseBox.value = (lines || []).filter(Boolean).join("\n");
+        resizeMlWarehouseBox();
+        renderMlSnippetsBar();
+      }
+
+      function getCableQtyInWarehouse(label) {
+        const re = new RegExp(`^(\\d+(?:[.,]\\d+)?)\\s*м\\s+${escapeRegExp(label)}$`, "i");
+        for (const line of getMlWarehouseLines()) {
+          const m = line.match(re);
+          if (m) return parseNum(m[1]) || 0;
+        }
+        return 0;
+      }
+
+      function adjustCableQtyInWarehouse(chip, delta) {
+        const lines = getMlWarehouseLines();
+        const re = new RegExp(`^(\\d+(?:[.,]\\d+)?)\\s*м\\s+${escapeRegExp(chip.label)}$`, "i");
+        let found = false;
+
+        const nextLines = [];
+        lines.forEach((line) => {
+          const m = line.match(re);
+          if (m && !found) {
+            found = true;
+            const cur = parseNum(m[1]) || 0;
+            const next = Math.max(0, Math.round((cur + delta + Number.EPSILON) * 100) / 100);
+            if (next > 0) {
+              nextLines.push(`${formatMoney(next)}м ${chip.label}`);
+            }
+          } else {
+            nextLines.push(line);
+          }
+        });
+
+        if (!found && delta > 0) {
+          const initQty = chip.defaultQty || delta;
+          nextLines.push(`${formatMoney(initQty)}м ${chip.label}`);
+        }
+
+        setMlWarehouseLines(nextLines);
+      }
+
+      function getConnectorStateInWarehouse(label) {
+        const re = new RegExp(`^(\\d+)\\s*шт\\s+${escapeRegExp(label)}$`, "i");
+        for (const line of getMlWarehouseLines()) {
+          const m = line.match(re);
+          if (m) return parseInt(m[1], 10) || 0;
+        }
+        return 0;
+      }
+
+      function adjustConnectorQtyInWarehouse(chip, delta) {
+        const lines = getMlWarehouseLines();
+        const re = new RegExp(`^(\\d+)\\s*шт\\s+${escapeRegExp(chip.label)}$`, "i");
+        let found = false;
+        const nextLines = [];
+
+        lines.forEach((line) => {
+          const m = line.match(re);
+          if (m && !found) {
+            found = true;
+            const cur = parseInt(m[1], 10) || 0;
+            const next = Math.max(0, cur + delta);
+            if (next > 0) {
+              nextLines.push(`${next}шт ${chip.label}`);
+            }
+          } else {
+            nextLines.push(line);
+          }
+        });
+
+        if (!found && delta > 0) {
+          nextLines.push(`${delta}шт ${chip.label}`);
+        }
+
+        setMlWarehouseLines(nextLines);
+      }
+
+      function hasExactLineInWarehouse(text) {
+        const key = String(text || "").trim().toLowerCase();
+        return getMlWarehouseLines().some((l) => l.toLowerCase() === key);
+      }
+
+      function togglePlainTextInWarehouse(text) {
+        const clean = String(text || "").trim();
+        if (!clean) return;
+        const lines = getMlWarehouseLines();
+        const idx = lines.findIndex((l) => l.toLowerCase() === clean.toLowerCase());
+        if (idx >= 0) {
+          lines.splice(idx, 1);
+        } else {
+          lines.push(clean);
+        }
+        setMlWarehouseLines(lines);
+      }
+
+      function openMlChipNumericInput(chip, mode) {
+        if (!els.mlChipInputRow || !els.mlChipInputPrefix || !els.mlChipValueInput) return;
+        activeMlChipInput = { chip, mode };
+        if (mode === "cable") {
+          const curQty = getCableQtyInWarehouse(chip.label);
+          els.mlChipInputPrefix.textContent = `${chip.label} (м):`;
+          els.mlChipValueInput.placeholder = "метраж, напр. 45";
+          els.mlChipValueInput.value = curQty > 0 ? String(curQty) : "";
+        } else {
+          els.mlChipInputPrefix.textContent = chip.label;
+          els.mlChipValueInput.placeholder = "серийный номер...";
+          els.mlChipValueInput.value = "";
+        }
+        els.mlChipInputRow.classList.remove("hidden");
+        els.mlChipValueInput.focus();
+        els.mlChipValueInput.select();
+      }
+
+      function closeMlChipNumericInput() {
+        activeMlChipInput = null;
+        if (els.mlChipInputRow) els.mlChipInputRow.classList.add("hidden");
+        if (els.mlChipValueInput) els.mlChipValueInput.value = "";
+      }
+
+      function confirmMlChipNumericInput() {
+        if (!activeMlChipInput || !els.mlChipValueInput) return;
+        const { chip, mode } = activeMlChipInput;
+        const rawVal = els.mlChipValueInput.value.trim();
+
+        if (mode === "cable") {
+          const nextMeters = Math.max(0, parseNum(rawVal));
+          const lines = getMlWarehouseLines();
+          const re = new RegExp(`^(\\d+(?:[.,]\\d+)?)\\s*м\\s+${escapeRegExp(chip.label)}$`, "i");
+          let replaced = false;
+          const nextLines = [];
+          lines.forEach((line) => {
+            if (re.test(line) && !replaced) {
+              replaced = true;
+              if (nextMeters > 0) nextLines.push(`${formatMoney(nextMeters)}м ${chip.label}`);
+            } else {
+              nextLines.push(line);
+            }
+          });
+          if (!replaced && nextMeters > 0) {
+            nextLines.push(`${formatMoney(nextMeters)}м ${chip.label}`);
+          }
+          setMlWarehouseLines(nextLines);
+          closeMlChipNumericInput();
+          return;
+        }
+
+        if (!rawVal) {
+          showToast("Введите номер для вставки", "warn");
+          els.mlChipValueInput.focus();
+          return;
+        }
+
+        const lines = getMlWarehouseLines();
+        lines.push(`${chip.label}${rawVal}`);
+        setMlWarehouseLines(lines);
+        closeMlChipNumericInput();
+      }
+
+      function renderMlSnippetsBar() {
+        if (!els.mlSnippetsBar) return;
+        const chips = getMlSnippetsList();
+
+        const chipsHtml = chips
+          .map((chip, idx) => {
+            if (chip.type === "cable") {
+              const qty = getCableQtyInWarehouse(chip.label);
+              const isActive = qty > 0;
+              const step = chip.step || 5;
+              if (isActive) {
+                return `
+                  <div class="inline-flex items-center rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 shadow-2xs pr-1 transition">
+                    <button
+                      type="button"
+                      data-ml-chip-idx="${idx}"
+                      data-ml-action="cable-edit"
+                      title="Нажмите, чтобы ввести метраж вручную"
+                      class="ml-chip-action-btn py-1.5 pl-2.5 pr-1 text-xs font-semibold active:scale-95 transition"
+                    >${escapeHtml(chip.label)}</button>
+                    <span class="inline-flex items-center gap-1 ml-1">
+                      <button
+                        type="button"
+                        data-ml-chip-idx="${idx}"
+                        data-ml-action="cable-dec"
+                        title="−${step} м"
+                        class="ml-chip-action-btn w-6 h-6 rounded-md bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-extrabold leading-none flex items-center justify-center active:scale-90 transition"
+                      >−</button>
+                      <button
+                        type="button"
+                        data-ml-chip-idx="${idx}"
+                        data-ml-action="cable-edit"
+                        title="Ввести метраж цифрами"
+                        class="ml-chip-action-btn px-1 text-[11px] font-extrabold tabular-nums underline decoration-dotted"
+                      >${formatMoney(qty)}м</button>
+                      <button
+                        type="button"
+                        data-ml-chip-idx="${idx}"
+                        data-ml-action="cable-inc"
+                        title="+${step} м"
+                        class="ml-chip-action-btn w-6 h-6 rounded-md bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-extrabold leading-none flex items-center justify-center active:scale-90 transition"
+                      >+</button>
+                    </span>
+                  </div>
+                `;
+              }
+              return `
+                <div class="inline-flex items-center rounded-xl border border-slate-200 bg-white hover:bg-blue-50 text-slate-800 shadow-2xs transition">
+                  <button
+                    type="button"
+                    data-ml-chip-idx="${idx}"
+                    data-ml-action="cable-add"
+                    class="ml-chip-action-btn py-1.5 pl-2.5 pr-1.5 text-xs font-semibold active:scale-95 transition"
+                  >+ ${escapeHtml(chip.label)}</button>
+                  <button
+                    type="button"
+                    data-ml-snippet-del-idx="${idx}"
+                    title="Удалить чип"
+                    class="ml-snippet-del-btn pr-2 pl-0.5 py-1.5 text-[10px] font-bold text-slate-400 hover:text-rose-600 transition"
+                  >✕</button>
+                </div>
+              `;
+            }
+
+            if (chip.type === "connector") {
+              const connQty = getConnectorStateInWarehouse(chip.label);
+              const isActive = connQty > 0;
+              if (isActive) {
+                return `
+                  <div class="inline-flex items-center rounded-xl border border-sky-300 bg-sky-50 text-sky-950 shadow-2xs pr-1 transition">
+                    <button
+                      type="button"
+                      data-ml-chip-idx="${idx}"
+                      data-ml-action="conn-inc"
+                      class="ml-chip-action-btn py-1.5 pl-2.5 pr-1 text-xs font-semibold active:scale-95 transition"
+                    >${escapeHtml(chip.label)}</button>
+                    <span class="inline-flex items-center gap-1 ml-1">
+                      <button
+                        type="button"
+                        data-ml-chip-idx="${idx}"
+                        data-ml-action="conn-dec"
+                        title="−1 шт"
+                        class="ml-chip-action-btn w-6 h-6 rounded-md bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-extrabold leading-none flex items-center justify-center active:scale-90 transition"
+                      >−</button>
+                      <span class="px-1 text-[11px] font-extrabold tabular-nums">${connQty}шт</span>
+                      <button
+                        type="button"
+                        data-ml-chip-idx="${idx}"
+                        data-ml-action="conn-inc"
+                        title="+1 шт"
+                        class="ml-chip-action-btn w-6 h-6 rounded-md bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-extrabold leading-none flex items-center justify-center active:scale-90 transition"
+                      >+</button>
+                    </span>
+                  </div>
+                `;
+              }
+              return `
+                <div class="inline-flex items-center rounded-xl border border-slate-200 bg-white hover:bg-blue-50 text-slate-800 shadow-2xs transition">
+                  <button
+                    type="button"
+                    data-ml-chip-idx="${idx}"
+                    data-ml-action="conn-inc"
+                    class="ml-chip-action-btn py-1.5 pl-2.5 pr-1.5 text-xs font-semibold active:scale-95 transition"
+                  >+ ${escapeHtml(chip.label)}</button>
+                  <button
+                    type="button"
+                    data-ml-snippet-del-idx="${idx}"
+                    title="Удалить чип"
+                    class="ml-snippet-del-btn pr-2 pl-0.5 py-1.5 text-[10px] font-bold text-slate-400 hover:text-rose-600 transition"
+                  >✕</button>
+                </div>
+              `;
+            }
+
+            if (chip.type === "serial") {
+              return `
+                <div class="inline-flex items-center rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 text-slate-800 shadow-2xs transition">
+                  <button
+                    type="button"
+                    data-ml-chip-idx="${idx}"
+                    data-ml-action="serial-open"
+                    class="ml-chip-action-btn py-1.5 pl-2.5 pr-1.5 text-xs font-semibold active:scale-95 transition"
+                  >${escapeHtml(chip.label)}</button>
+                  <button
+                    type="button"
+                    data-ml-snippet-del-idx="${idx}"
+                    title="Удалить чип"
+                    class="ml-snippet-del-btn pr-2 pl-0.5 py-1.5 text-[10px] font-bold text-slate-400 hover:text-rose-600 transition"
+                  >✕</button>
+                </div>
+              `;
+            }
+
+            const isTextActive = hasExactLineInWarehouse(chip.label);
+            return `
+              <div class="inline-flex items-center rounded-xl border ${isTextActive ? "border-emerald-300 bg-emerald-50 text-emerald-950" : "border-slate-200 bg-white hover:bg-slate-100/80 text-slate-800"} shadow-2xs transition">
+                <button
+                  type="button"
+                  data-ml-chip-idx="${idx}"
+                  data-ml-action="text-toggle"
+                  class="ml-chip-action-btn py-1.5 pl-2.5 ${isTextActive ? "pr-2.5" : "pr-1.5"} text-xs font-semibold active:scale-95 transition"
+                >${isTextActive ? `✓ ${escapeHtml(chip.label)}` : escapeHtml(chip.label)}</button>
+                ${isTextActive ? "" : `
+                  <button
+                    type="button"
+                    data-ml-snippet-del-idx="${idx}"
+                    title="Удалить чип"
+                    class="ml-snippet-del-btn pr-2 pl-0.5 py-1.5 text-[10px] font-bold text-slate-400 hover:text-rose-600 transition"
+                  >✕</button>
+                `}
+              </div>
+            `;
+          })
+          .join("");
+
+        els.mlSnippetsBar.innerHTML = `
+          ${chipsHtml}
+          <button
+            type="button"
+            id="btnShowAddMlSnippet"
+            title="Добавить свой чип в конструктор"
+            aria-label="Добавить чип"
+            class="px-2.5 py-1.5 rounded-xl border border-dashed border-slate-300 bg-white hover:bg-blue-50 hover:border-blue-400 text-slate-600 hover:text-blue-700 text-xs font-bold active:scale-95 transition"
+          >+</button>
+        `;
+      }
+
+      function openMlSnippetAdder() {
+        if (!els.mlAddSnippetRow || !els.mlNewSnippetInput) return;
+        closeMlChipNumericInput();
+        els.mlAddSnippetRow.classList.remove("hidden");
+        els.mlNewSnippetInput.value = "";
+        els.mlNewSnippetInput.focus();
+      }
+
+      function closeMlSnippetAdder() {
+        if (!els.mlAddSnippetRow || !els.mlNewSnippetInput) return;
+        els.mlAddSnippetRow.classList.add("hidden");
+        els.mlNewSnippetInput.value = "";
+      }
+
+      function confirmAddMlSnippet() {
+        if (!els.mlNewSnippetInput) return;
+        let label = els.mlNewSnippetInput.value.trim();
+        const type = els.mlNewChipType ? els.mlNewChipType.value : "text";
+        if (!label) {
+          showToast("Введите название чипа", "warn");
+          els.mlNewSnippetInput.focus();
+          return;
+        }
+        if (type === "serial" && !/_$/.test(label)) {
+          label = `${label}_`;
+        }
+        const list = getMlSnippetsList();
+        if (!list.some((item) => item.label.toLowerCase() === label.toLowerCase())) {
+          list.push({
+            id: `ml_chip_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            type,
+            label,
+            step: 5,
+            defaultQty: 10
+          });
+          state.mlSnippets = list;
+          saveState();
+        }
+        closeMlSnippetAdder();
+        renderMlSnippetsBar();
+        showToast(`Чип «${label}» добавлен`, "success");
       }
 
       /* Разбор строк услуг/расходников с учётом единицы измерения (м / шт / уп) */
@@ -1625,7 +2142,8 @@
                 id: String(s.id || `srv_${idx}_${Date.now()}`),
                 name: String(s.name || "Услуга").trim() || "Услуга",
                 price: Math.max(0, parseNum(s.price)),
-                unit: normalizeUnit(s.unit)
+                unit: normalizeUnit(s.unit),
+                usageCount: Math.max(0, Math.round(parseNum(s.usageCount)))
               }))
             : def.services;
 
@@ -1637,6 +2155,8 @@
                 comment: String(p.comment || "").trim()
               }))
             : def.presets;
+
+          const loadedMlSnippets = normalizeMlChips(parsed.mlSnippets);
 
           const loadedArchive = Array.isArray(parsed.reportArchive)
             ? parsed.reportArchive
@@ -1672,6 +2192,7 @@
             ...parsed,
             services: loadedServices,
             presets: loadedPresets,
+            mlSnippets: loadedMlSnippets,
             bot: {
               ...def.bot,
               ...(parsed.bot || {}),
@@ -2319,6 +2840,50 @@
       }
 
       /* Быстрые кнопки услуг и управление выбранными позициями */
+      const QUICK_SERVICES_TOP_LIMIT = 8;
+
+      function getSortedQuickServices() {
+        const services = getServicesList();
+        return services
+          .map((srv, idx) => ({
+            srv,
+            idx,
+            usage: Math.max(0, Math.round(parseNum(srv.usageCount)))
+          }))
+          .sort((a, b) => {
+            if (b.usage !== a.usage) return b.usage - a.usage;
+            return a.idx - b.idx;
+          })
+          .map((entry) => entry.srv);
+      }
+
+      function recordUsedServicesFromJob(selectedItemsText) {
+        const lines = String(selectedItemsText || "")
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+        if (!lines.length) return;
+
+        const usedNames = new Set();
+        lines.forEach((line) => {
+          const parsed = parseServiceLineItem(line);
+          if (parsed && parsed.name) {
+            usedNames.add(parsed.name.trim().toLowerCase());
+          }
+        });
+
+        if (!usedNames.size) return;
+
+        state.services = getServicesList().map((srv) => {
+          const key = String(srv.name || "").trim().toLowerCase();
+          if (usedNames.has(key)) {
+            const currentUsage = Math.max(0, Math.round(parseNum(srv.usageCount)));
+            return { ...srv, usageCount: currentUsage + 1 };
+          }
+          return srv;
+        });
+      }
+
       function updateServiceFormula() {
         const services = getServicesList();
         if (!services.some((s) => s.id === state.selectedServiceId)) {
@@ -2333,9 +2898,31 @@
         }
 
         const selectedQtyMap = getSelectedServiceQuantitiesMap();
+        const sortedServices = getSortedQuickServices();
+
+        let visibleServices = sortedServices;
+        let hiddenCount = 0;
+
+        if (!showAllQuickServices && sortedServices.length > QUICK_SERVICES_TOP_LIMIT) {
+          const topSet = new Set(sortedServices.slice(0, QUICK_SERVICES_TOP_LIMIT).map((s) => s.id));
+          visibleServices = [];
+          const overflowList = [];
+
+          sortedServices.forEach((srv) => {
+            const srvKey = String(srv.name || "").trim().toLowerCase();
+            const isAddedInJob = (selectedQtyMap.get(srvKey) || 0) > 0;
+            if (topSet.has(srv.id) || isAddedInJob) {
+              visibleServices.push(srv);
+            } else {
+              overflowList.push(srv);
+            }
+          });
+
+          hiddenCount = overflowList.length;
+        }
 
         if (els.quickServicesBar) {
-          els.quickServicesBar.innerHTML = services
+          const chipsHtml = visibleServices
             .map((srv) => {
               const isSelected = srv.id === state.selectedServiceId;
               const srvKey = String(srv.name || "").trim().toLowerCase();
@@ -2392,6 +2979,26 @@
               `;
             })
             .join("");
+
+          const toggleMoreHtml = hiddenCount > 0
+            ? `
+              <button
+                type="button"
+                id="btnToggleMoreQuickServices"
+                class="px-2.5 py-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 text-xs font-semibold active:scale-95 transition"
+              >Ещё +${hiddenCount} ▾</button>
+            `
+            : (showAllQuickServices && sortedServices.length > QUICK_SERVICES_TOP_LIMIT
+                ? `
+                  <button
+                    type="button"
+                    id="btnToggleMoreQuickServices"
+                    class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold active:scale-95 transition"
+                  >Свернуть ▴</button>
+                `
+                : "");
+
+          els.quickServicesBar.innerHTML = `${chipsHtml}${toggleMoreHtml}`;
         }
 
         updateServiceFormula();
@@ -2672,6 +3279,8 @@
           els.mlWarehouseBox.value = job.mlWarehouse || "";
           resizeMlWarehouseBox();
         }
+        closeMlChipNumericInput();
+        renderMlSnippetsBar();
         if (els.jobTime) els.jobTime.value = job.time || "";
         updatePaymentCalculationPreview();
         renderServiceSelector();
@@ -2836,6 +3445,7 @@
 
         renderServiceSelector();
         renderOneHandHelpers();
+        renderMlSnippetsBar();
         renderPresetBuilderPicker();
         updatePaymentCalculationPreview();
         resizeJobAddressBox();
@@ -3057,6 +3667,12 @@
 
         if (els.quickServicesBar) {
           els.quickServicesBar.addEventListener("click", (e) => {
+            const toggleMoreBtn = e.target.closest("#btnToggleMoreQuickServices");
+            if (toggleMoreBtn) {
+              showAllQuickServices = !showAllQuickServices;
+              renderServiceSelector();
+              return;
+            }
             const cancelBtn = e.target.closest(".cancel-srv-btn");
             if (cancelBtn) {
               e.stopPropagation();
@@ -3132,7 +3748,100 @@
         }
 
         if (els.mlWarehouseBox) {
-          els.mlWarehouseBox.addEventListener("input", resizeMlWarehouseBox);
+          els.mlWarehouseBox.addEventListener("input", () => {
+            resizeMlWarehouseBox();
+            renderMlSnippetsBar();
+          });
+        }
+
+        if (els.mlSnippetsBar) {
+          els.mlSnippetsBar.addEventListener("click", (e) => {
+            const addBtn = e.target.closest("#btnShowAddMlSnippet");
+            if (addBtn) {
+              openMlSnippetAdder();
+              return;
+            }
+            const delBtn = e.target.closest(".ml-snippet-del-btn");
+            if (delBtn) {
+              const idx = parseInt(delBtn.dataset.mlSnippetDelIdx, 10);
+              const list = getMlSnippetsList();
+              if (!Number.isNaN(idx) && idx >= 0 && idx < list.length) {
+                const removed = list[idx];
+                list.splice(idx, 1);
+                state.mlSnippets = list;
+                saveState();
+                renderMlSnippetsBar();
+                showToast(`Чип «${removed.label}» удалён`, "info");
+              }
+              return;
+            }
+            const actionBtn = e.target.closest(".ml-chip-action-btn");
+            if (actionBtn) {
+              const idx = parseInt(actionBtn.dataset.mlChipIdx, 10);
+              const action = actionBtn.dataset.mlAction;
+              const list = getMlSnippetsList();
+              const chip = !Number.isNaN(idx) ? list[idx] : null;
+              if (!chip) return;
+
+              if (action === "cable-add") {
+                adjustCableQtyInWarehouse(chip, chip.defaultQty || 10);
+              } else if (action === "cable-inc") {
+                adjustCableQtyInWarehouse(chip, chip.step || 5);
+              } else if (action === "cable-dec") {
+                adjustCableQtyInWarehouse(chip, -(chip.step || 5));
+              } else if (action === "cable-edit") {
+                openMlChipNumericInput(chip, "cable");
+              } else if (action === "conn-inc") {
+                adjustConnectorQtyInWarehouse(chip, 1);
+              } else if (action === "conn-dec") {
+                adjustConnectorQtyInWarehouse(chip, -1);
+              } else if (action === "serial-open") {
+                openMlChipNumericInput(chip, "serial");
+              } else if (action === "text-toggle") {
+                togglePlainTextInWarehouse(chip.label);
+              }
+            }
+          });
+        }
+
+        if (els.btnConfirmMlChipValue) {
+          els.btnConfirmMlChipValue.addEventListener("click", confirmMlChipNumericInput);
+        }
+
+        if (els.btnCancelMlChipValue) {
+          els.btnCancelMlChipValue.addEventListener("click", closeMlChipNumericInput);
+        }
+
+        if (els.mlChipValueInput) {
+          els.mlChipValueInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.keyCode === 13) {
+              e.preventDefault();
+              confirmMlChipNumericInput();
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              closeMlChipNumericInput();
+            }
+          });
+        }
+
+        if (els.btnConfirmAddMlSnippet) {
+          els.btnConfirmAddMlSnippet.addEventListener("click", confirmAddMlSnippet);
+        }
+
+        if (els.btnCancelAddMlSnippet) {
+          els.btnCancelAddMlSnippet.addEventListener("click", closeMlSnippetAdder);
+        }
+
+        if (els.mlNewSnippetInput) {
+          els.mlNewSnippetInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.keyCode === 13) {
+              e.preventDefault();
+              confirmAddMlSnippet();
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              closeMlSnippetAdder();
+            }
+          });
         }
 
         if (els.btnClearMlWarehouse) {
@@ -3141,6 +3850,8 @@
               els.mlWarehouseBox.value = "";
               resizeMlWarehouseBox();
             }
+            closeMlChipNumericInput();
+            renderMlSnippetsBar();
             showToast("Поле «ML отчеты склад» очищено", "info");
           });
         }
@@ -3228,6 +3939,7 @@
               state.jobs = state.jobs.map((j) => (j.id === state.editingJobId ? jobPayload : j));
             } else {
               state.jobs.push(jobPayload);
+              recordUsedServicesFromJob(selectedItemsText);
             }
 
             sortJobsByTime();

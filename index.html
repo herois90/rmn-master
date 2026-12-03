@@ -2190,6 +2190,7 @@
           state = {
             ...def,
             ...parsed,
+            editingJobId: null,
             services: loadedServices,
             presets: loadedPresets,
             mlSnippets: loadedMlSnippets,
@@ -3934,10 +3935,13 @@
               time: els.jobTime ? els.jobTime.value.trim() : ""
             };
 
-            const isEditing = Boolean(state.editingJobId);
+            const isEditing = Boolean(
+              state.editingJobId && state.jobs.some((j) => j.id === state.editingJobId)
+            );
             if (isEditing) {
               state.jobs = state.jobs.map((j) => (j.id === state.editingJobId ? jobPayload : j));
             } else {
+              state.editingJobId = null;
               state.jobs.push(jobPayload);
               recordUsedServicesFromJob(selectedItemsText);
             }
